@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendário Escolar | Educ Centro de Ensino</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --escola-laranja: #ff6b00;
+      --escola-laranja-escuro: #e05600;
+      --escola-ouro: #d4af37;
+      --escola-creme: #fffdf5;
+      --escola-cinza-claro: #f4f5f7;
+      --escola-cinza-escuro: #3d3d3d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--escola-cinza-claro);
+      font-family: 'Jost', sans-serif;
+      color: var(--escola-cinza-escuro);
+      margin: 0;
+      padding: 18px 14px 48px;
+    }
+
+    .oculto { display: none !important; }
+
+    .barra-pub-mes {
+      border-radius: 12px; padding: 10px 16px; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 0.86rem; border: 1px solid #e5e7eb;
+    }
+    .barra-pub-mes.pub-ativo { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .barra-pub-mes.pub-rascunho { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .barra-pub-mes.pub-retro { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+
+    .barra-copia-ativa {
+      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+      color: #fff; border-radius: 12px; padding: 10px 16px; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.18); position: sticky; top: 8px; z-index: 40;
+      border-left: 5px solid var(--escola-laranja);
+    }
+    .dia-card.dia-origem-copia {
+      border: 2px dashed var(--escola-laranja) !important;
+      box-shadow: 0 0 0 3px rgba(255,107,0,0.15);
+    }
+    .dia-card.dia-evento-cheio {
+      border: 2px solid var(--ev-cor, #4f46e5);
+      background: color-mix(in srgb, var(--ev-cor, #4f46e5) 14%, #ffffff);
+    }
+    .dia-card.dia-evento-cheio .dia-header {
+      background: var(--ev-cor, #4f46e5) !important;
+    }
+    .dia-evento-corpo {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 16px 12px; min-height: 150px;
+    }
+    .card-status-dia-modal {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #6366f1;
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    .barra-copia-slot {
+      background: #eef2ff; border: 1px solid #c7d2fe; color: #312e81;
+      border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.84rem;
+    }
+
+
+    .logo-brand-box {
+      width: 72px; height: 72px; border-radius: 20px; background: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 26px rgba(255,107,0,0.18); border: 2px solid #ffe4cc;
+      margin-bottom: 12px; padding: 10px;
+    }
+    .logo-brand-box img { max-height: 100%; max-width: 100%; object-fit: contain; }
+    .logo-header-img { height: 42px; width: auto; object-fit: contain; }
+    .print-logo-img { height: 34px; width: auto; object-fit: contain; }
+
+    .badge-ao-vivo {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+    }
+    .badge-ao-vivo .dot-pulse {
+      width: 8px; height: 8px; border-radius: 50%; background: #16a34a;
+      animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+    .card-hoje.tem-aula-hoje {
+      border-left-color: var(--escola-laranja);
+      border-color: #ffd8b5;
+      box-shadow: 0 8px 22px rgba(255,107,0,0.10);
+    }
+
+
+    /* TELA INICIAL 2 CARDS */
+    .portal-inicial-wrap { max-width: 900px; margin: 5vh auto 20px; }
+    .portal-brand-top { text-align: center; margin-bottom: 28px; }
+    .portal-brand-badge {
+      width: 68px; height: 68px; border-radius: 20px;
+      background: linear-gradient(145deg, #ff8226, #e65c00); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.9rem; box-shadow: 0 10px 24px rgba(255,107,0,0.28); margin-bottom: 12px;
+    }
+    .card-acesso {
+      background: #fff; border-radius: 20px; padding: 32px 28px; height: 100%;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.08); transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-acesso:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0,0,0,0.12); }
+    .card-acesso-adm { border-top: 6px solid var(--escola-laranja); }
+    .card-acesso-publico { border-top: 6px solid var(--escola-ouro); background: linear-gradient(180deg, #ffffff 0%, #fffdf6 100%); }
+    .acesso-icon-circle {
+      width: 58px; height: 58px; border-radius: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 14px;
+    }
+    .acesso-lista { list-style: none; padding: 0; margin: 14px 0 22px; font-size: 0.88rem; color: #555; }
+    .acesso-lista li { margin-bottom: 7px; display: flex; align-items: center; gap: 8px; }
+    .acesso-lista li i { color: var(--escola-ouro); }
+
+    /* BOTÕES */
+    .btn-theme-primary { background: linear-gradient(145deg, #ff8226, #e65c00); color: #fff !important; border: none; transition: all 0.2s ease; }
+    .btn-theme-primary:hover { background: linear-gradient(145deg, #e65c00, #cc5200); transform: translateY(-1px); }
+    .btn-theme-gold { background: linear-gradient(145deg, #dfba44, #c0961c); color: #fff !important; border: none; transition: all 0.2s ease; }
+    .btn-theme-gold:hover { background: linear-gradient(145deg, #c9a32d, #a88212); transform: translateY(-1px); }
+
+    .app-container { max-width: 1480px; margin: 0 auto; }
+
+    .header-painel {
+      background: #fff; padding: 16px 22px; border-radius: 16px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 18px;
+      border-left: 6px solid var(--escola-laranja);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+
+    /* CONSULTA RÁPIDA */
+    .card-hoje {
+      background: linear-gradient(135deg, #ffffff 0%, var(--escola-creme) 100%);
+      border: 1px solid #f0e3c0; border-left: 6px solid var(--escola-ouro);
+      border-radius: 16px; padding: 16px 20px; margin-bottom: 18px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+    }
+    .mini-aula-hoje {
+      background: #fff; border: 1px solid #ececec; border-top: 3px solid var(--escola-laranja);
+      border-radius: 12px; padding: 11px 13px; height: 100%;
+      transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer;
+    }
+    .mini-aula-hoje:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(255,107,0,0.12); }
+
+    /* CAMPANHA MENSAL */
+    .banner-campanha {
+      border-radius: 12px; padding: 10px 18px; margin-bottom: 12px; color: #fff;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    /* ABAS */
+    .nav-tabs-educ { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .nav-tabs-educ .tab-btn {
+      background: #fff; border: 1px solid #e2e5ea; color: var(--escola-cinza-escuro);
+      font-weight: 600; padding: 9px 18px; border-radius: 12px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .nav-tabs-educ .tab-btn:hover { border-color: var(--escola-laranja); color: var(--escola-laranja); }
+    .nav-tabs-educ .tab-btn.active { background: var(--escola-laranja); border-color: var(--escola-laranja); color: #fff; box-shadow: 0 4px 12px rgba(255,107,0,0.25); }
+
+    .toolbar-cal {
+      background: #fff; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .barra-datas-mes {
+      background: #fff; border-radius: 12px; padding: 8px 14px; margin-bottom: 12px;
+      border: 1px solid #eaecef; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem;
+    }
+
+    /* GRADE 3 DIAS POR LINHA */
+    .semana-bloco { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 1100px) { .semana-bloco { grid-template-columns: 1fr; } }
+
+    .dia-card {
+      background: #fff; border: 1px solid #d8dde4; border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .dia-card.dia-vazio-fora {
+      background: #f8f9fb; border: 1px dashed #d6dbe2; opacity: 0.55;
+      min-height: 100px; justify-content: center; align-items: center; color: #9aa3af; font-size: 0.8rem;
+    }
+    .dia-card.dia-hoje { border: 2px solid var(--escola-laranja); box-shadow: 0 5px 16px rgba(255,107,0,0.14); }
+    .dia-card.dia-sem-aula { border: 1.5px solid #dc2626; }
+    .dia-card.dia-sem-aula-cheio { border: 2px solid #dc2626; background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%); }
+
+    .dia-sem-aula-corpo {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 16px 12px; color: #991b1b; min-height: 150px;
+    }
+    .dia-sem-aula-icone { font-size: 1.7rem; color: #dc2626; margin-bottom: 6px; }
+    .dia-sem-aula-titulo { font-weight: 700; font-size: 0.94rem; color: #7f1d1d; line-height: 1.25; margin-bottom: 4px; }
+    .dia-sem-aula-selo {
+      display: inline-block; background: #dc2626; color: #fff; font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.4px; padding: 2px 10px; border-radius: 20px; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .dia-sem-aula-obs { font-size: 0.75rem; color: #991b1b; opacity: 0.9; }
+
+    .dia-header {
+      background: linear-gradient(90deg, #2d3138 0%, #3f4550 100%); color: #fff;
+      padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.84rem;
+    }
+    .dia-card.dia-hoje .dia-header { background: linear-gradient(90deg, var(--escola-laranja) 0%, #e05600 100%); }
+    .dia-card.dia-sem-aula .dia-header,
+    .dia-card.dia-sem-aula-cheio .dia-header { background: linear-gradient(90deg, #b91c1c 0%, #dc2626 100%); }
+
+    .dia-badges-especiais { padding: 4px 8px; background: #fffbeb; border-bottom: 1px solid #fde68a; display: flex; flex-wrap: wrap; gap: 4px; }
+    .dia-badges-especiais.sem-aula-bg { background: #fef2f2; border-bottom: 1px solid #fecaca; }
+
+    .badge-especial {
+      font-size: 0.68rem; font-weight: 600; padding: 2px 7px; border-radius: 20px;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .badge-feriado { background: #dc2626; color: #fff; }
+    .badge-facultativo { background: #d97706; color: #fff; }
+    .badge-recesso { background: #7f1d1d; color: #fff; }
+    .badge-comemoracao { background: #0284c7; color: #fff; }
+    .badge-alerta { background: #9333ea; color: #fff; }
+    .badge-letivo { background: #059669; color: #fff; }
+
+    .tabela-dia { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.74rem; }
+    .tabela-dia th {
+      background: #f3f4f6; color: #374151; font-weight: 700; text-transform: uppercase;
+      font-size: 0.64rem; padding: 4px 5px; border-bottom: 1px solid #d1d5db; text-align: left;
+    }
+    .tabela-dia td {
+      padding: 4px 5px; border-bottom: 1px solid #edf0f3; vertical-align: middle;
+      overflow-wrap: break-word; word-wrap: break-word; line-height: 1.2;
+    }
+    .tabela-dia tr.aula-row-preenchida { cursor: pointer; transition: background 0.15s; }
+    .tabela-dia tr.aula-row-preenchida:hover { background: #fff7ed; }
+    .tabela-dia tr.aula-row-vazia td { color: #9ca3af; }
+
+    .curso-pill {
+      display: inline-block; font-size: 0.61rem; font-weight: 600; color: #fff;
+      padding: 1px 5px; border-radius: 8px; margin-top: 2px; margin-right: 2px; line-height: 1.25;
+    }
+
+    .quadro-pagto-dia { background: #fdfbf4; border-top: 2px solid var(--escola-ouro); padding: 5px 6px; margin-top: auto; }
+    .quadro-pagto-titulo { font-size: 0.64rem; font-weight: 700; text-transform: uppercase; color: #8a6d14; text-align: center; margin-bottom: 3px; }
+    .tabela-pagto-dia { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
+    .tabela-pagto-dia th { background: #f5ecd1; color: #5c480a; font-size: 0.6rem; padding: 2px 4px; text-transform: uppercase; border: 1px solid #e7d9ad; }
+    .tabela-pagto-dia td { padding: 2px 4px; border: 1px solid #eee4c7; background: #fff; }
+    .tabela-pagto-dia tr.tem-valor td { background: #fffdf5; font-weight: 600; color: #1f2937; }
+    .pagto-sem-lanc { text-align: center; font-size: 0.64rem; color: #9ca3af; padding: 2px 0; }
+
+    .cursos-chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .curso-chip-label {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+      border-radius: 20px; border: 1px solid #d1d5db; font-size: 0.78rem;
+      cursor: pointer; user-select: none; background: #fff; transition: all 0.15s;
+    }
+    .curso-chip-label input { display: none; }
+    .curso-chip-label.checked { color: #fff !important; border-color: transparent; font-weight: 600; }
+
+    .slot-editor-box { border: 1px solid #e5e7eb; border-left: 4px solid var(--escola-ouro); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fafafa; }
+    .slot-editor-box.preenchido { border-left-color: var(--escola-laranja); background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.03); }
+
+    .config-card {
+      background: #fff; border-radius: 16px; padding: 20px 22px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04); margin-bottom: 20px; border-top: 4px solid var(--escola-ouro);
+    }
+    .config-subnav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .config-subnav button {
+      border: 1px solid #dce0e6; background: #fff; padding: 8px 15px;
+      border-radius: 10px; font-weight: 600; font-size: 0.88rem; cursor: pointer;
+    }
+    .config-subnav button.active { background: #2d3138; color: #fff; border-color: #2d3138; }
+
+    .kpi-card {
+      background: #fff; border-radius: 14px; padding: 16px;
+      border-left: 5px solid var(--escola-laranja); box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      height: 100%;
+    }
+    .row-mes-ficha { cursor: pointer; }
+    .row-mes-ficha:hover { background: #fff7ed !important; }
+    .row-mes-zerado { color: #9ca3af; background: #fafafa; }
+
+    #toastContainer { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+    .toast-custom {
+      background: #1f2937; color: #fff; padding: 12px 18px; border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 10px;
+      font-size: 0.9rem; animation: slideIn 0.25s ease;
+    }
+    .toast-custom.success { background: #059669; }
+    .toast-custom.error { background: #dc2626; }
+    .toast-custom.warning { background: #d97706; }
+    @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    #loadingOverlay {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.78); backdrop-filter: blur(2px);
+      z-index: 9998; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+
+    /* IMPRESSÃO PAISAGEM COMPACTA (3 A 4 FOLHAS) + FICHA DOCENTE */
+    .print-header-only { display: none; }
+    .print-resumo-adm { display: none; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 4mm 5mm; }
+      body { background: #fff !important; padding: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print, .header-painel, .card-hoje, .nav-tabs-educ, .toolbar-cal, .btn-dia-acao,
+      #secFinanceiro, #secConfig, #toastContainer, .modal { display: none !important; }
+      #secCalendario { display: block !important; }
+
+      .print-header-only {
+        display: flex !important; justify-content: space-between; align-items: baseline;
+        border-bottom: 2px solid var(--escola-laranja); padding-bottom: 3px; margin-bottom: 5px;
+      }
+      .print-header-only h4 { font-size: 0.92rem !important; }
+      .print-header-only small { font-size: 0.65rem !important; }
+
+      .banner-campanha { padding: 3px 8px !important; margin-bottom: 4px !important; font-size: 0.64rem !important; border-radius: 6px !important; box-shadow: none !important; }
+      .barra-datas-mes { padding: 3px 6px !important; margin-bottom: 5px !important; font-size: 0.56rem !important; gap: 3px !important; border-radius: 5px !important; }
+      .semana-bloco { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 5px !important; margin-bottom: 5px !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+      .dia-card { border: 1px solid #9ca3af !important; border-radius: 5px !important; box-shadow: none !important; }
+      .dia-card.dia-vazio-fora { min-height: 60px !important; font-size: 0.58rem !important; }
+      .dia-card.dia-sem-aula-cheio { border: 1.5px solid #dc2626 !important; background: #fee2e2 !important; }
+      .dia-sem-aula-corpo { padding: 6px !important; min-height: 68px !important; }
+      .dia-sem-aula-icone { font-size: 0.95rem !important; margin-bottom: 2px !important; }
+      .dia-sem-aula-titulo { font-size: 0.68rem !important; margin-bottom: 2px !important; }
+      .dia-sem-aula-selo { font-size: 0.5rem !important; padding: 1px 6px !important; margin-bottom: 2px !important; }
+      .dia-sem-aula-obs { font-size: 0.54rem !important; }
+      .dia-evento-corpo { padding: 6px !important; min-height: 68px !important; }
+      .barra-pub-mes, .barra-copia-ativa { display: none !important; }
+
+      .dia-header { padding: 2px 6px !important; font-size: 0.62rem !important; }
+      .dia-header .badge { font-size: 0.56rem !important; padding: 1px 4px !important; }
+      .dia-badges-especiais { padding: 2px 5px !important; gap: 3px !important; }
+      .badge-especial { font-size: 0.5rem !important; padding: 1px 4px !important; }
+
+      .tabela-dia { font-size: 0.55rem !important; line-height: 1.08 !important; }
+      .tabela-dia th { font-size: 0.49rem !important; padding: 1.5px 3px !important; }
+      .tabela-dia td { padding: 1.5px 3px !important; }
+      .curso-pill { font-size: 0.46rem !important; padding: 0.5px 3px !important; margin-top: 1px !important; border-radius: 4px !important; }
+
+      .quadro-pagto-dia { padding: 2px 4px !important; border-top-width: 1.5px !important; }
+      .quadro-pagto-titulo { font-size: 0.48rem !important; margin-bottom: 1.5px !important; }
+      .tabela-pagto-dia { font-size: 0.5rem !important; }
+      .tabela-pagto-dia th, .tabela-pagto-dia td { padding: 1px 3px !important; }
+      .tabela-pagto-dia tr.sem-valor-print { display: none !important; }
+
+      body.print-modo-publico .quadro-pagto-dia { display: none !important; }
+      body.print-modo-adm .quadro-pagto-dia { display: block !important; }
+      body.print-modo-adm .print-resumo-adm { display: block !important; margin-top: 8px; break-inside: avoid; page-break-inside: avoid; }
+
+      body.print-apenas-fechamento #secCalendario { display: none !important; }
+      body.print-apenas-fechamento #secFinanceiro { display: block !important; }
+      body.print-apenas-fechamento .print-header-fin { display: flex !important; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--escola-laranja); padding-bottom: 4px; margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOADING -->
+  <div id="loadingOverlay" class="oculto">
+    <div class="spinner-border" style="width: 3rem; height: 3rem; color: var(--escola-laranja);" role="status"></div>
+    <p class="mt-3 fw-semibold text-dark" id="loadingMsg">Sincronizando dados...</p>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toastContainer"></div>
+
+  <!-- TELA INICIAL: DOIS CARDS LADO A LADO -->
+  <div id="telaLogin" class="portal-inicial-wrap">
+    <div class="portal-brand-top">
+      <div class="logo-brand-box"><img class="js-logo-educ" src="logo-educ.png" alt="Logo Educ"></div>
+      <h3 class="fw-bold text-dark mb-1">Calendário Escolar • Educ Centro de Ensino</h3>
+      <p class="text-muted small mb-0">Escolha abaixo como deseja acessar o sistema de cronograma de práticas</p>
+    </div>
+
+    <div class="row g-4 align-items-stretch">
+      <div class="col-md-6">
+        <div class="card-acesso card-acesso-adm">
+          <div>
+            <div class="acesso-icon-circle" style="background:#fff3e6;color:var(--escola-laranja);"><i class="fas fa-user-shield"></i></div>
+            <h4 class="fw-bold text-dark mb-1">Painel Administrativo</h4>
+            <p class="text-muted small mb-3">Acesso restrito à coordenação para agendar práticas, definir feriados/recessos, configurar valores e gerar relatórios dos docentes.</p>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold text-muted">Senha Administrativa</label>
+              <div class="input-group">
+                <input type="password" id="inputSenha" class="form-control form-control-lg bg-light border-0" placeholder="Digite a senha" onkeydown="if(event.key==='Enter') fazerLogin()">
+                <button class="btn btn-light border-0 text-muted" type="button" onclick="toggleVerSenha()" title="Mostrar/ocultar senha"><i class="fas fa-eye" id="iconVerSenha"></i></button>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-theme-primary w-100 fw-bold py-3 fs-6 rounded-pill" onclick="fazerLogin()">
+            <i class="fas fa-lock-open me-2"></i>ACESSAR PAINEL ADM
+          </button>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card-acesso card-acesso-publico">
+          <div>
+            <div class="acesso-icon-circle" style="background:#fbf5df;color:#b58e1c;"><i class="fas fa-calendar-check"></i></div>
+            <h4 class="fw-bold text-dark mb-1">Calendário Público</h4>
+            <p class="text-muted small mb-2">Acesso livre sem senha para estagiários, alunos e equipe consultarem o cronograma atualizado.</p>
+            <ul class="acesso-lista">
+              <li><i class="fas fa-check-circle"></i><span>Consulta rápida da <strong>aula prática de hoje</strong></span></li>
+              <li><i class="fas fa-check-circle"></i><span>Filtro por <strong>curso</strong> e <strong>sala / laboratório</strong></span></li>
+              <li><i class="fas fa-check-circle"></i><span>Visualização de feriados, campanhas e <strong>PDF paisagem</strong></span></li>
+            </ul>
+          </div>
+          <a href="calendario-publico.html" class="btn btn-theme-gold w-100 fw-bold py-3 fs-6 rounded-pill text-decoration-none text-center">
+            <i class="fas fa-arrow-up-right-from-square me-2"></i>ABRIR CALENDÁRIO PÚBLICO
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL PRINCIPAL ADMINISTRATIVO -->
+  <div id="telaApp" class="app-container oculto">
+
+    <!-- CABEÇALHO -->
+    <div class="header-painel">
+      <div class="d-flex align-items-center gap-3">
+        <div class="rounded-3 d-flex align-items-center justify-content-center bg-light border p-1" style="width:50px;height:50px;">
+          <img class="js-logo-educ logo-header-img" src="logo-educ.png" alt="Logo Educ">
+        </div>
+        <div>
+          <h4 class="fw-bold m-0 text-dark" id="tituloInstituicao">Calendário Escolar | Educ</h4>
+          <span class="text-muted small">Gestão de Práticas Profissionalizantes, Feriados e Ficha de Horas-Aula • <span class="text-success fw-semibold"><i class="fas fa-bolt"></i> Navegação Instantânea</span></span>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="calendario-publico.html" class="btn btn-outline-warning text-dark btn-sm fw-semibold"><i class="fas fa-eye me-1"></i>Ver Público</a>
+        <button class="btn btn-outline-secondary btn-sm fw-semibold" onclick="copiarLinkPublico()"><i class="fas fa-share-alt me-1"></i>Copiar Link Público</button>
+        <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="carregarTudoDoServidor(true, true)"><i class="fas fa-sync-alt me-1"></i>Sincronizar Planilha</button>
+        <button class="btn btn-light border text-danger btn-sm fw-bold" onclick="sair()"><i class="fas fa-sign-out-alt me-1"></i>Sair</button>
+      </div>
+    </div>
+
+    <!-- CARD CONSULTA RÁPIDA -->
+    <div class="card-hoje no-print" id="cardConsultaHoje">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2"><h5 class="fw-bold mb-0 text-dark"><i class="fas fa-bolt me-2" style="color: var(--escola-laranja);"></i>Consulta Rápida — Práticas do Dia</h5><span id="badgeStatusHoje"></span></div>
+          <span class="small text-muted" id="subtituloConsultaHoje">Carregando data...</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select id="filtroCursoHoje" class="form-select form-select-sm" style="width:170px;" onchange="renderizarConsultaRapida()"><option value="">Curso: Todos</option></select>
+          <button class="btn btn-sm btn-theme-primary fw-semibold" onclick="consultarDiaRapido('hoje')">Hoje</button>
+          <button class="btn btn-sm btn-outline-secondary fw-semibold" onclick="consultarDiaRapido('amanha')">Amanhã</button>
+          <input type="date" id="inputDataConsultaRapida" class="form-control form-control-sm" style="width:auto;" onchange="consultarDiaRapido(this.value)">
+        </div>
+      </div>
+      <div id="alertasConsultaRapida" class="mb-2"></div>
+      <div id="gridConsultaRapida" class="row g-3"></div>
+    </div>
+
+    <!-- ABAS DO PAINEL -->
+    <div class="nav-tabs-educ no-print">
+      <button class="tab-btn active" id="tabBtnCalendario" onclick="trocarAba('calendario')">
+        <i class="fas fa-calendar-week me-2"></i>Calendário Mensal
+      </button>
+      <button class="tab-btn" id="tabBtnFinanceiro" onclick="trocarAba('financeiro')">
+        <i class="fas fa-coins me-2"></i>Relatórios &amp; Ficha dos Docentes
+      </button>
+      <button class="tab-btn" id="tabBtnConfig" onclick="trocarAba('config')">
+        <i class="fas fa-sliders-h me-2"></i>Configurações &amp; Cadastros
+      </button>
+    </div>
+
+    <!-- =====================================================================
+         ABA 1: CALENDÁRIO MENSAL
+    ====================================================================== -->
+    <div id="secCalendario">
+      <div class="print-header-only">
+        <div class="d-flex align-items-center gap-2">
+          <img class="js-logo-educ print-logo-img" src="logo-educ.png" alt="Logo Educ">
+          <div>
+            <h4 class="fw-bold m-0" id="printTituloMes">CALENDÁRIO DE PRÁTICAS PROFISSIONALIZANTES</h4>
+            <small class="text-muted" id="printSubtituloModo">Educ Centro de Ensino</small>
+          </div>
+        </div>
+        <div class="text-end"><small class="fw-semibold" id="printDataEmissao"></small></div>
+      </div>
+
+      <div class="toolbar-cal no-print">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button class="btn btn-light border btn-sm" onclick="mudarMes(-1)" title="Mês anterior"><i class="fas fa-chevron-left"></i></button>
+          <select id="selMes" class="form-select form-select-sm fw-bold" style="width:140px;" onchange="onChangeMesAno()"></select>
+          <select id="selAno" class="form-select form-select-sm fw-bold" style="width:92px;" onchange="onChangeMesAno()"></select>
+          <button class="btn btn-light border btn-sm" onclick="mudarMes(1)" title="Próximo mês"><i class="fas fa-chevron-right"></i></button>
+          <button class="btn btn-outline-warning text-dark btn-sm fw-semibold" onclick="irParaHoje()">Mês Atual</button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <select id="filtroCurso" class="form-select form-select-sm" style="width:180px;" onchange="renderizarCalendario()"><option value="">Todos os Cursos</option></select>
+          <select id="filtroDocente" class="form-select form-select-sm" style="width:135px;" onchange="renderizarCalendario()"><option value="">Todos Docentes</option></select>
+          <select id="filtroSala" class="form-select form-select-sm" style="width:140px;" onchange="renderizarCalendario()"><option value="">Todas as Salas</option></select>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <div class="btn-group btn-group-sm" role="group">
+            <button type="button" class="btn btn-outline-dark fw-semibold" id="btnModoExposto" onclick="alternarModoGrade('publico')"><i class="fas fa-eye me-1"></i>Exposto</button>
+            <button type="button" class="btn btn-dark fw-semibold" id="btnModoAdm" onclick="alternarModoGrade('adm')"><i class="fas fa-file-invoice-dollar me-1"></i>ADM (R$)</button>
+          </div>
+          <button class="btn btn-sm btn-outline-secondary fw-semibold" onclick="imprimirCalendario('publico')"><i class="fas fa-print me-1"></i>PDF Público</button>
+          <button class="btn btn-sm btn-theme-gold fw-semibold" onclick="imprimirCalendario('adm')"><i class="fas fa-print me-1"></i>PDF ADM</button>
+        </div>
+      </div>
+
+      <div id="barraPublicacaoMes" class="barra-pub-mes no-print"></div>
+      <div id="barraModoCopiaDia" class="barra-copia-ativa oculto no-print"></div>
+      <div id="containerCampanhaMes"></div>
+      <div id="barraDatasMes" class="barra-datas-mes oculto"></div>
+      <div id="gradeCalendario"></div>
+      <div id="printResumoAdmContainer" class="print-resumo-adm"></div>
+    </div>
+
+    <!-- =====================================================================
+         ABA 2: RELATÓRIOS & FICHA DOS DOCENTES (MENSAL + FICHA INDIVIDUAL ANUAL)
+    ====================================================================== -->
+    <div id="secFinanceiro" class="oculto">
+      <div class="print-header-fin oculto">
+        <div class="d-flex align-items-center gap-2">
+          <img class="js-logo-educ print-logo-img" src="logo-educ.png" alt="Logo Educ">
+          <div>
+            <h5 class="fw-bold m-0">EDUC CENTRO DE ENSINO — RELATÓRIO DE DOCENTES</h5>
+            <small class="text-muted" id="printFinSubtitulo">Controle de Horas-Aula e Passagens</small>
+          </div>
+        </div>
+        <small class="fw-semibold" id="printFinEmissao"></small>
+      </div>
+
+      <!-- SUB-NAVEGAÇÃO DO FINANCEIRO -->
+      <div class="config-subnav no-print">
+        <button class="active" id="finSubBtnMensal" onclick="trocarSubFinanceiro('mensal')">
+          <i class="fas fa-calendar-day me-1"></i>Fechamento por Mês
+        </button>
+        <button id="finSubBtnFicha" onclick="trocarSubFinanceiro('ficha')">
+          <i class="fas fa-id-card me-1"></i>Ficha Individual do Docente (Mês a Mês no Ano)
+        </button>
+      </div>
+
+      <!-- SUB 2.1: FECHAMENTO MENSAL -->
+      <div id="finPainelMensal">
+        <div class="toolbar-cal no-print">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="fw-bold text-dark small"><i class="fas fa-filter me-1 text-warning"></i>Mês de Referência:</span>
+            <button class="btn btn-light border btn-sm" onclick="mudarMes(-1)"><i class="fas fa-chevron-left"></i></button>
+            <select id="selMesFin" class="form-select form-select-sm fw-bold" style="width:140px;" onchange="onChangeMesAnoFin()"></select>
+            <select id="selAnoFin" class="form-select form-select-sm fw-bold" style="width:92px;" onchange="onChangeMesAnoFin()"></select>
+            <button class="btn btn-light border btn-sm" onclick="mudarMes(1)"><i class="fas fa-chevron-right"></i></button>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <select id="filtroDocenteDetalhe" class="form-select form-select-sm" style="width:170px;" onchange="renderizarFechamento()">
+              <option value="">Detalhar: Todos Docentes</option>
+            </select>
+            <button class="btn btn-theme-primary btn-sm fw-semibold" onclick="imprimirFechamento()">
+              <i class="fas fa-print me-1"></i>Imprimir Relatório Mensal
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <h4 class="fw-bold m-0 text-dark">Fechamento Mensal — <span id="finTituloMes"></span></h4>
+          <small class="text-muted">Cálculo proporcional por hora-aula + 1 passagem por dia trabalhado.</small>
+        </div>
+
+        <div class="row g-3 mb-4" id="finKpis"></div>
+
+        <div class="config-card">
+          <h5 class="fw-bold mb-3"><i class="fas fa-user-tie me-2" style="color: var(--escola-laranja);"></i>Resumo por Docente no Mês</h5>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Docente</th>
+                  <th class="text-center">Dias Trab.</th>
+                  <th class="text-center">Aulas</th>
+                  <th class="text-center">Horas Totais</th>
+                  <th class="text-end">Valor/Hora</th>
+                  <th class="text-end">Subtotal H/Aula</th>
+                  <th class="text-end">Passagem/Dia</th>
+                  <th class="text-end">Subtotal Passagens</th>
+                  <th class="text-end">Total a Pagar</th>
+                  <th class="text-end no-print">Ficha</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaFechamentoBody"></tbody>
+              <tfoot id="tabelaFechamentoFoot" class="table-warning fw-bold"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="config-card">
+          <h5 class="fw-bold mb-3"><i class="fas fa-list-check me-2" style="color: var(--escola-ouro);"></i>Detalhamento Diário das Aulas Ministradas</h5>
+          <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Data</th><th>Horário</th><th>Duração</th><th>Docente</th>
+                  <th>Aula / Tema</th><th>Cursos / Público</th><th>Sala</th><th class="text-end">Valor H/Aula</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaDetalhamentoBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB 2.2: FICHA INDIVIDUAL DO DOCENTE (CONSOLIDADO MÊS A MÊS NO ANO) -->
+      <div id="finPainelFicha" class="oculto">
+        <div class="toolbar-cal no-print">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="fw-bold text-dark small"><i class="fas fa-chalkboard-user me-1 text-warning"></i>Docente:</span>
+            <select id="selDocenteFicha" class="form-select form-select-sm fw-bold" style="width:190px;" onchange="renderizarFichaDocente()"></select>
+            <span class="fw-bold text-dark small ms-2">Ano:</span>
+            <select id="selAnoFicha" class="form-select form-select-sm fw-bold" style="width:95px;" onchange="renderizarFichaDocente()"></select>
+          </div>
+          <button class="btn btn-theme-primary btn-sm fw-semibold" onclick="imprimirFechamento()">
+            <i class="fas fa-print me-1"></i>Imprimir Ficha do Docente (PDF)
+          </button>
+        </div>
+
+        <div class="mb-3">
+          <h4 class="fw-bold m-0 text-dark" id="fichaTituloHeader">Ficha do Docente</h4>
+          <small class="text-muted" id="fichaSubtituloHeader">Histórico consolidado mês a mês (o que fez, em quais meses atuou e total acumulado).</small>
+        </div>
+
+        <div class="row g-3 mb-4" id="fichaKpis"></div>
+
+        <div class="config-card">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h5 class="fw-bold mb-0"><i class="fas fa-table me-2" style="color: var(--escola-laranja);"></i>Consolidado Mês a Mês no Ano</h5>
+            <small class="text-muted no-print">Clique em qualquer mês para listar as aulas abaixo.</small>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Mês</th>
+                  <th class="text-center">Situação</th>
+                  <th class="text-center">Dias Trab.</th>
+                  <th class="text-center">Aulas</th>
+                  <th class="text-center">Horas</th>
+                  <th class="text-end">Subtotal H/Aula</th>
+                  <th class="text-end">Passagens</th>
+                  <th class="text-end">Total do Mês</th>
+                </tr>
+              </thead>
+              <tbody id="fichaMesesBody"></tbody>
+              <tfoot id="fichaMesesFoot" class="table-warning fw-bold"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="config-card">
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h5 class="fw-bold mb-0"><i class="fas fa-list-ul me-2" style="color: var(--escola-ouro);"></i><span id="fichaAulasTitulo">Aulas Ministradas no Ano</span></h5>
+            <select id="selMesDetalheFicha" class="form-select form-select-sm no-print" style="width:180px;" onchange="renderizarAulasDaFicha()">
+              <option value="0">Todos os Meses do Ano</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Data</th><th>Horário</th><th>Duração</th><th>Tema da Aula</th><th>Cursos / Público</th><th>Sala</th><th class="text-end">Valor H/Aula</th>
+                </tr>
+              </thead>
+              <tbody id="fichaAulasBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         ABA 3: CONFIGURAÇÕES & CADASTROS
+    ====================================================================== -->
+    <div id="secConfig" class="oculto no-print">
+      <div class="config-subnav">
+        <button class="active" id="cfgSubBtnGeral" onclick="trocarSubConfig('geral')"><i class="fas fa-coins me-1"></i>Valores Padrão &amp; Acesso</button>
+        <button id="cfgSubBtnDocentes" onclick="trocarSubConfig('docentes')"><i class="fas fa-chalkboard-user me-1"></i>Docentes</button>
+        <button id="cfgSubBtnDatas" onclick="trocarSubConfig('datas')"><i class="fas fa-calendar-check me-1"></i>Feriados, Comemorações &amp; Alertas</button>
+        <button id="cfgSubBtnCursos" onclick="trocarSubConfig('cursos')"><i class="fas fa-graduation-cap me-1"></i>Cursos</button>
+        <button id="cfgSubBtnSalas" onclick="trocarSubConfig('salas')"><i class="fas fa-door-open me-1"></i>Salas</button>
+        <button id="cfgSubBtnEventos" onclick="trocarSubConfig('eventos')"><i class="fas fa-star me-1"></i>Eventos da Escola</button>
+        <button id="cfgSubBtnCampanhas" onclick="trocarSubConfig('campanhas')"><i class="fas fa-ribbon me-1"></i>Campanhas Mensais (12 Meses)</button>
+      </div>
+
+      <div id="cfgPainelGeral" class="config-card">
+        <h5 class="fw-bold mb-1">Parâmetros Financeiros e Gerais</h5>
+        <p class="text-muted small mb-4">Alterar estes valores atualiza automaticamente o cálculo de todos os docentes que utilizam o valor padrão.</p>
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Valor Padrão Hora-Aula (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgValorHora" class="form-control">
+            <div class="form-text">Ex.: R$ 20,00/hora (2h = R$ 40,00; 1h = R$ 20,00).</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Valor Padrão Passagem / Dia (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgValorPassagem" class="form-control">
+            <div class="form-text">Pago 1 única vez por dia trabalhado.</div>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Nome da Instituição</label>
+            <input type="text" id="cfgNomeInst" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold small">Nova Senha ADM (Opcional)</label>
+            <input type="password" id="cfgNovaSenha" class="form-control" placeholder="Deixe vazio p/ manter">
+          </div>
+        </div>
+        <div class="mt-4 d-flex flex-wrap gap-2">
+          <button class="btn btn-theme-primary fw-bold px-4" onclick="salvarConfigGeral()"><i class="fas fa-save me-2"></i>Salvar Parâmetros</button>
+          <button class="btn btn-outline-success fw-semibold" onclick="sincronizarPadroesPlanilha()">
+            <i class="fas fa-wand-magic-sparkles me-1"></i>Atualizar 12 Campanhas, Eventos da Escola &amp; Datas na Planilha
+          </button>
+        </div>
+      </div>
+
+      <div id="cfgPainelDocentes" class="config-card oculto">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Docentes Cadastrados</h5>
+            <small class="text-muted">Cadastro fixo — todas as aulas do mesmo professor ficam reunidas automaticamente na ficha dele.</small>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" id="chkMostrarArquivados" onchange="renderizarConfiguracoes()">
+              <label class="form-check-label small text-muted" for="chkMostrarArquivados">Mostrar ex-docentes arquivados</label>
+            </div>
+            <button class="btn btn-theme-primary btn-sm fw-bold" onclick="abrirModalDocente()"><i class="fas fa-plus me-1"></i>Novo Docente</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Nome</th><th>Cursos Pré-definidos</th><th>Hora-Aula</th><th>Passagem / Dia</th><th>Status</th><th class="text-end">Ações</th></tr>
+            </thead>
+            <tbody id="tbodyDocentes"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="cfgPainelDatas" class="config-card oculto">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Feriados, Recessos, Comemorações e Alertas</h5>
+            <small class="text-muted">Você decide quais dias têm aula ou ficam em vermelho como SEM AULA.</small>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <select id="filtroTipoDataCfg" class="form-select form-select-sm" style="width:175px;" onchange="renderTabelaDatasCfg()">
+              <option value="">Todos os Tipos</option>
+              <option value="Feriado Nacional">Feriado Nacional</option>
+              <option value="Feriado Estadual">Feriado Estadual</option>
+              <option value="Feriado Municipal">Feriado Municipal</option>
+              <option value="Ponto Facultativo">Ponto Facultativo</option>
+              <option value="Recesso / Sem Aula">Recesso / Sem Aula</option>
+              <option value="Comemoração">Comemoração</option>
+              <option value="Alerta">Alerta</option>
+              <option value="Dia Letivo Especial">Dia Letivo Especial</option>
+            </select>
+            <button class="btn btn-outline-success btn-sm fw-semibold" onclick="sincronizarPadroesPlanilha()" title="Corrige datas antigas e adiciona datas novas de saúde mental e bullying">
+              <i class="fas fa-wand-magic-sparkles me-1"></i>Atualizar Padrões
+            </button>
+            <button class="btn btn-theme-primary btn-sm fw-bold" onclick="abrirModalDataEspecial()"><i class="fas fa-plus me-1"></i>Nova Data</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Data</th><th>Título</th><th>Tipo</th>
+                <th class="text-center">Tem Aula?</th><th class="text-center">Repete?</th>
+                <th>Observação</th><th class="text-end">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyDatasCfg"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="cfgPainelCursos" class="config-card oculto">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><h5 class="fw-bold mb-0">Cursos / Público-Alvo</h5><small class="text-muted">Identificam a qual curso pertence cada aula prática.</small></div>
+          <button class="btn btn-theme-primary btn-sm fw-bold" onclick="abrirModalCurso()"><i class="fas fa-plus me-1"></i>Novo Curso</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Etiqueta</th><th>Nome do Curso</th><th>Status</th><th class="text-end">Ações</th></tr></thead>
+            <tbody id="tbodyCursos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="cfgPainelSalas" class="config-card oculto">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><h5 class="fw-bold mb-0">Salas e Laboratórios</h5><small class="text-muted">Locais disponíveis para as aulas práticas.</small></div>
+          <button class="btn btn-theme-primary btn-sm fw-bold" onclick="abrirModalSala()"><i class="fas fa-plus me-1"></i>Nova Sala</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Nome Curto (Grade)</th><th>Descrição Completa</th><th>Status</th><th class="text-end">Ações</th></tr></thead>
+            <tbody id="tbodySalas"></tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <div id="cfgPainelEventos" class="config-card oculto">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Banco de Eventos da Escola (Modelos)</h5>
+            <small class="text-muted">Eventos sem data fixa (ex.: Cineduc, Formatura, São João, Halloween, Recesso, Semana Pedagógica) para aplicar rapidamente ao editar qualquer dia.</small>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-success btn-sm fw-semibold" onclick="sincronizarPadroesPlanilha()">
+              <i class="fas fa-wand-magic-sparkles me-1"></i>Carregar Eventos Padrão
+            </button>
+            <button class="btn btn-theme-primary btn-sm fw-bold" onclick="abrirModalEventoEscola()">
+              <i class="fas fa-plus me-1"></i>Novo Evento da Escola
+            </button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Evento</th><th>Padrão no Dia</th><th>Descrição</th><th>Status</th><th class="text-end">Ações</th></tr>
+            </thead>
+            <tbody id="tbodyEventosEscola"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="cfgPainelCampanhas" class="config-card oculto">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Campanhas Mensais de Conscientização &amp; Saúde Mental</h5>
+            <small class="text-muted">Calendário das Cores completo de Janeiro a Dezembro exibido no topo do mês.</small>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-success btn-sm fw-semibold" onclick="sincronizarPadroesPlanilha()">
+              <i class="fas fa-wand-magic-sparkles me-1"></i>Completar 12 Meses Padrão
+            </button>
+            <button class="btn btn-theme-primary btn-sm fw-bold" onclick="abrirModalCampanha()"><i class="fas fa-plus me-1"></i>Nova Campanha</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Mês</th><th>Campanha</th><th>Descrição</th><th class="text-end">Ações</th></tr></thead>
+            <tbody id="tbodyCampanhas"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAIS (EDITAR DIA, COPIAR DIA, DETALHES, CONFIGS, CONFIRM) -->
+  <div class="modal fade" id="modalEditarDia" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header text-white d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: linear-gradient(90deg, var(--escola-laranja), #d95500);">
+          <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <h5 class="modal-title fw-bold mb-0" id="modalDiaTitulo">Editar Dia</h5>
+              <span id="badgeDirtyModal" class="badge bg-warning text-dark oculto"><i class="fas fa-pen-to-square me-1"></i>Alterações não salvas</span>
+            </div>
+            <small class="opacity-75">Edite os horários abaixo e clique em "Salvar Programação do Dia" para gravar na planilha.</small>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-light btn-sm fw-bold text-dark px-3" onclick="salvarAulasDoDia()">
+              <i class="fas fa-save me-1 text-success"></i>Salvar Dia
+            </button>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+        </div>
+        <div class="modal-body p-4">
+          <div id="alertaDiaSemAulaModal" class="oculto mb-3"></div>
+
+          <!-- CARD: EVENTO ESPECIAL DA ESCOLA / RECESSO / DIA SEM AULA -->
+          <div class="card-status-dia-modal">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <strong class="small text-dark"><i class="fas fa-star me-1 text-primary"></i>Evento Especial da Escola, Recesso ou Dia Sem Aula</strong>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="toggleFormEventoDia()">
+                <i class="fas fa-plus-circle me-1"></i>Adicionar / Marcar neste dia
+              </button>
+            </div>
+            <div id="listaEventosDoDiaModal" class="mb-2"></div>
+            <div id="formEventoDiaModal" class="oculto pt-2 border-top">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                  <label class="form-label small mb-0 text-muted">Escolher do Banco de Eventos</label>
+                  <select id="selModeloEventoDia" class="form-select form-select-sm" onchange="aoSelecionarModeloEventoDia()"></select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small mb-0 text-muted">Título / Motivo no Card</label>
+                  <input type="text" id="inpTituloEventoDia" class="form-control form-control-sm" placeholder="Ex.: Recesso de Final de Ano / Cineduc">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small mb-0 text-muted">Comportamento no Dia</label>
+                  <select id="selModoEventoDia" class="form-select form-select-sm">
+                    <option value="SEM_AULA">Não haverá aula / práticas (Card vermelho)</option>
+                    <option value="EVENTO_SEM_AULA">Evento da Escola sem práticas (Cor do evento)</option>
+                    <option value="EVENTO_COM_AULA">Evento/Aviso COM aulas normais (Faixa no topo)</option>
+                  </select>
+                </div>
+                <div class="col-md-1">
+                  <label class="form-label small mb-0 text-muted">Cor</label>
+                  <input type="color" id="inpCorEventoDia" class="form-control form-control-color form-control-sm w-100" value="#dc2626">
+                </div>
+                <div class="col-md-9">
+                  <input type="text" id="inpObsEventoDia" class="form-control form-control-sm" placeholder="Observação opcional (ex.: Recesso para docentes e alunos, Dia de Formatura...)">
+                </div>
+                <div class="col-md-3">
+                  <button type="button" class="btn btn-primary btn-sm w-100 fw-semibold" onclick="adicionarEventoNoDiaModal()">
+                    <i class="fas fa-check me-1"></i>Aplicar neste Dia
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FAIXA DE CÓPIA DE ESTRUTURA DE AULA DENTRO DO MODAL -->
+          <div id="barraCopiaSlotModal" class="barra-copia-slot oculto"></div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <span class="small text-muted"><i class="fas fa-clock me-1"></i>Horários padrão: 07-09, 09-11, 11-13, 13-15 e 15-17 (editáveis livremente).</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="aplicarHorariosPadraoModal()"><i class="fas fa-rotate-left me-1"></i>Restaurar Horários Padrão (2h)</button>
+          </div>
+          <div id="containerSlotsModal"></div>
+        </div>
+        <div class="modal-footer bg-light d-flex justify-content-between align-items-center">
+          <small class="text-muted"><i class="fas fa-info-circle me-1"></i>As aulas só são gravadas na planilha quando você clica em <strong>Salvar</strong>.</small>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-theme-primary fw-bold px-4" onclick="salvarAulasDoDia()"><i class="fas fa-save me-2"></i>Salvar Programação do Dia</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalEventoEscola" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="tituloModalEventoEscola">Evento da Escola</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="evId">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Nome do Evento</label>
+            <input type="text" id="evNome" class="form-control" placeholder="Ex.: Cineduc, Formatura, Recesso Escolar" onkeydown="if(event.key==='Enter') salvarEventoEscola()">
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-5">
+              <label class="form-label fw-semibold small">Cor do Evento</label>
+              <input type="color" id="evCor" class="form-control form-control-color w-100" value="#4f46e5">
+            </div>
+            <div class="col-7">
+              <label class="form-label fw-semibold small">Padrão de Aulas Práticas</label>
+              <select id="evTemAula" class="form-select">
+                <option value="NAO">Sem aulas práticas neste dia</option>
+                <option value="SIM">Mantém aulas práticas normais</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Descrição padrão</label>
+            <input type="text" id="evDesc" class="form-control" placeholder="Ex.: Dia de sessão de cinema educativa">
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="evAtivo" checked>
+            <label class="form-check-label small fw-semibold" for="evAtivo">Disponível para seleção</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-theme-primary fw-bold" onclick="salvarEventoEscola()">Salvar Evento</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalDetalheAula" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 overflow-hidden">
+        <div class="modal-header text-white" style="background: linear-gradient(90deg, #2d3138, #454b57);">
+          <h5 class="modal-title fw-bold"><i class="fas fa-chalkboard me-2 text-warning"></i>Detalhes da Aula Prática</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4" id="bodyDetalheAula"></div>
+        <div class="modal-footer bg-light"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalDocente" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="tituloModalDocente">Docente</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="docId">
+          <div class="mb-3"><label class="form-label fw-semibold small">Nome do Docente</label><input type="text" id="docNome" class="form-control" placeholder="Ex.: DAVI" onkeydown="if(event.key==='Enter') salvarDocente()"></div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="docUsarPadraoHora" checked onchange="toggleCamposValorDoc()"><label class="form-check-label small fw-semibold" for="docUsarPadraoHora">Hora-Aula Padrão</label></div>
+              <input type="number" step="0.01" min="0" id="docValorHora" class="form-control form-control-sm" placeholder="R$/hora">
+            </div>
+            <div class="col-6">
+              <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="docUsarPadraoPassagem" checked onchange="toggleCamposValorDoc()"><label class="form-check-label small fw-semibold" for="docUsarPadraoPassagem">Passagem Padrão</label></div>
+              <input type="number" step="0.01" min="0" id="docValorPassagem" class="form-control form-control-sm" placeholder="R$/dia">
+            </div>
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label fw-semibold small mb-0">Cursos em que este docente normalmente leciona (Pré-definição)</label>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="marcarTodosCursosDocente(true)">Todos</button>
+                <span class="text-muted">•</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small text-danger" onclick="marcarTodosCursosDocente(false)">Nenhum</button>
+              </div>
+            </div>
+            <div class="cursos-chips-wrap p-2 bg-light rounded-3 border" id="docCursosChips"></div>
+            <div class="form-text">Ao escolher este professor no calendário, estes cursos já serão marcados automaticamente (e você ainda poderá incluir ou desmarcar outros na hora).</div>
+          </div>
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="docAtivo" checked><label class="form-check-label small fw-semibold" for="docAtivo">Docente ativo na grade</label></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-theme-primary fw-bold" onclick="salvarDocente()">Salvar Docente</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalDataEspecial" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="tituloModalData">Data Especial / Feriado</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="dtId">
+          <div class="row g-3 mb-3">
+            <div class="col-6"><label class="form-label fw-semibold small">Data</label><input type="date" id="dtData" class="form-control"></div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Tipo</label>
+              <select id="dtTipo" class="form-select" onchange="ajustarSugestaoTemAula()">
+                <option value="Feriado Nacional">Feriado Nacional</option>
+                <option value="Feriado Estadual">Feriado Estadual</option>
+                <option value="Feriado Municipal">Feriado Municipal</option>
+                <option value="Ponto Facultativo">Ponto Facultativo</option>
+                <option value="Recesso / Sem Aula">Recesso / Sem Aula</option>
+                <option value="Comemoração">Comemoração</option>
+                <option value="Alerta">Alerta</option>
+                <option value="Dia Letivo Especial">Dia Letivo Especial</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3"><label class="form-label fw-semibold small">Título / Descrição</label><input type="text" id="dtTitulo" class="form-control" placeholder="Ex.: Aniversário de Aracaju" onkeydown="if(event.key==='Enter') salvarDataEspecial()"></div>
+          <div class="row g-3 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Haverá aula neste dia?</label>
+              <select id="dtTemAula" class="form-select">
+                <option value="NAO">NÃO (Card todo em vermelho)</option>
+                <option value="SIM">SIM (Com Aula normal)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Repete todo ano?</label>
+              <select id="dtRecorrente" class="form-select">
+                <option value="SIM">SIM (Todo ano no mesmo dia/mês)</option>
+                <option value="NAO">NÃO (Apenas neste ano)</option>
+              </select>
+            </div>
+          </div>
+          <div><label class="form-label fw-semibold small">Observação (Opcional)</label><input type="text" id="dtObs" class="form-control" placeholder="Ex.: Ponto facultativo até 12h"></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-theme-primary fw-bold" onclick="salvarDataEspecial()">Salvar Data</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalCurso" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="tituloModalCurso">Curso</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="curId">
+          <div class="mb-3"><label class="form-label fw-semibold small">Nome do Curso</label><input type="text" id="curNome" class="form-control" placeholder="Ex.: Informática Essencial Adulto" onkeydown="if(event.key==='Enter') salvarCurso()"></div>
+          <div class="row g-3">
+            <div class="col-6"><label class="form-label fw-semibold small">Cor da Etiqueta</label><input type="color" id="curCor" class="form-control form-control-color w-100" value="#2563eb"></div>
+            <div class="col-6 d-flex align-items-end"><div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="curAtivo" checked><label class="form-check-label small fw-semibold" for="curAtivo">Curso Ativo</label></div></div>
+          </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-theme-primary fw-bold" onclick="salvarCurso()">Salvar Curso</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalSala" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="tituloModalSala">Sala / Laboratório</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="salaId">
+          <div class="mb-3"><label class="form-label fw-semibold small">Nome Curto (Grade)</label><input type="text" id="salaNome" class="form-control" placeholder="Ex.: SALA BOREAL" onkeydown="if(event.key==='Enter') salvarSala()"></div>
+          <div class="mb-3"><label class="form-label fw-semibold small">Descrição Completa</label><input type="text" id="salaDesc" class="form-control" placeholder="Ex.: Laboratório Boreal"></div>
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="salaAtivo" checked><label class="form-check-label small fw-semibold" for="salaAtivo">Sala Ativa</label></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-theme-primary fw-bold" onclick="salvarSala()">Salvar Sala</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalCampanha" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="tituloModalCampanha">Campanha Mensal</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <input type="hidden" id="campId">
+          <div class="row g-3 mb-3">
+            <div class="col-7"><label class="form-label fw-semibold small">Mês</label><select id="campMes" class="form-select"></select></div>
+            <div class="col-5"><label class="form-label fw-semibold small">Cor da Faixa</label><input type="color" id="campCor" class="form-control form-control-color w-100" value="#eab308"></div>
+          </div>
+          <div class="mb-3"><label class="form-label fw-semibold small">Título da Campanha</label><input type="text" id="campTitulo" class="form-control" placeholder="Ex.: Setembro Amarelo" onkeydown="if(event.key==='Enter') salvarCampanha()"></div>
+          <div><label class="form-label fw-semibold small">Descrição / Lema</label><input type="text" id="campDesc" class="form-control" placeholder="Ex.: Prevenção ao Suicídio e Saúde Mental"></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-theme-primary fw-bold" onclick="salvarCampanha()">Salvar Campanha</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalConfirm" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 rounded-4">
+        <div class="modal-body p-4 text-center">
+          <i class="fas fa-circle-question fs-1 text-warning mb-3"></i>
+          <h6 class="fw-bold mb-2" id="confirmTitulo">Confirmar ação</h6>
+          <p class="small text-muted mb-4" id="confirmTexto"></p>
+          <div class="d-flex justify-content-center gap-2">
+            <button class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+            <button class="btn btn-danger btn-sm fw-bold px-3" id="btnConfirmOk">Confirmar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js?v=5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const API_URL = (window.EDUC_CALENDARIO_CONFIG && window.EDUC_CALENDARIO_CONFIG.API_URL)
+      ? window.EDUC_CALENDARIO_CONFIG.API_URL
+      : "https://script.google.com/macros/s/AKfycbxJLwpJHnOouf3OTYVvlb1TPeyoDT6oHM4uCMwQpjTsB8QOjvgngWNjhpYfP-1JarbdWA/exec";
+
+    const MESES = [
+      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ];
+    const DIAS_SEMANA_NOME = [
+      'DOMINGO', 'SEGUNDA-FEIRA', 'TERÇA-FEIRA', 'QUARTA-FEIRA',
+      'QUINTA-FEIRA', 'SEXTA-FEIRA', 'SÁBADO'
+    ];
+    const SLOTS_PADRAO = [
+      { inicio: '07:00', fim: '09:00' },
+      { inicio: '09:00', fim: '11:00' },
+      { inicio: '11:00', fim: '13:00' },
+      { inicio: '13:00', fim: '15:00' },
+      { inicio: '15:00', fim: '17:00' }
+    ];
+
+    const estado = {
+      senha: '',
+      ano: new Date().getFullYear(),
+      mes: new Date().getMonth() + 1,
+      hoje: formatDateISO(new Date()),
+      dataConsultaRapida: formatDateISO(new Date()),
+      modoGrade: 'adm',
+      abaAtual: 'calendario',
+      subFinAtual: 'mensal',
+      todasAulas: [],       // TODAS as aulas de todos os meses/anos em memória -> troca de mês em 0ms!
+      docentes: [],
+      cursos: [],
+      salas: [],
+      datasEspeciais: [],
+      campanhas: [],
+      eventosEscola: [],
+      mesesPublicados: [],
+      diaCopiado: null,
+      aulaCopiadaModal: null,
+      config: { valorHoraPadrao: 20, valorPassagemPadrao: 9, nomeInstituicao: 'Educ Centro de Ensino' },
+      diaEditando: null
+    };
+
+    const modais = {};
+
+    // =========================================================================
+    // NORMALIZAÇÃO DEFINITIVA DE DATAS E HORAS (ELIMINA T03:00:00.000Z)
+    // =========================================================================
+    function normalizarDataISO(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      const mIso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (mIso) return mIso[1];
+      const mBr = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (mBr) return `${mBr[3]}-${mBr[2]}-${mBr[1]}`;
+      return s.slice(0, 10);
+    }
+
+    function normalizarHora(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      const m = s.match(/(\d{2}:\d{2})/);
+      return m ? m[1] : s;
+    }
+
+    function formatDateISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateBR(iso) {
+      const limpo = normalizarDataISO(iso);
+      if (!limpo || !/^\d{4}-\d{2}-\d{2}$/.test(limpo)) return limpo;
+      const [y, m, d] = limpo.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatBRL(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function calcularDuracaoHoras(inicio, fim) {
+      const ini = normalizarHora(inicio), f = normalizarHora(fim);
+      if (!ini || !f) return 0;
+      const [h1, m1] = ini.split(':').map(Number);
+      const [h2, m2] = f.split(':').map(Number);
+      if (isNaN(h1) || isNaN(m1) || isNaN(h2) || isNaN(m2)) return 0;
+      const diffMin = (h2 * 60 + m2) - (h1 * 60 + m1);
+      return diffMin > 0 ? +(diffMin / 60).toFixed(2) : 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, tipo = 'info') {
+      const wrap = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const icon = tipo === 'success' ? 'fa-check-circle' : tipo === 'error' ? 'fa-circle-xmark' : tipo === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-info';
+      el.className = `toast-custom ${tipo}`;
+      el.innerHTML = `<i class="fas ${icon}"></i><span>${escapeHtml(msg)}</span>`;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3600);
+    }
+
+    function setLoading(ativo, msg = 'Sincronizando dados...') {
+      document.getElementById('loadingMsg').textContent = msg;
+      document.getElementById('loadingOverlay').classList.toggle('oculto', !ativo);
+    }
+
+    function confirmarAcao(titulo, texto, onConfirm) {
+      document.getElementById('confirmTitulo').textContent = titulo;
+      document.getElementById('confirmTexto').textContent = texto;
+      const btn = document.getElementById('btnConfirmOk');
+      const novoBtn = btn.cloneNode(true);
+      btn.parentNode.replaceChild(novoBtn, btn);
+      novoBtn.addEventListener('click', () => { modais.confirm.hide(); onConfirm(); });
+      modais.confirm.show();
+    }
+
+    function toggleVerSenha() {
+      const inp = document.getElementById('inputSenha');
+      const ico = document.getElementById('iconVerSenha');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      ico.className = inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+    }
+
+    function getAulasDoMes(ano = estado.ano, mes = estado.mes) {
+      const prefixo = `${ano}-${String(mes).padStart(2, '0')}-`;
+      return estado.todasAulas.filter(a => a.data && a.data.startsWith(prefixo));
+    }
+
+
+    const LOGO_FALLBACK_DATA_URI = "data:image/png;base64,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";
+    function aplicarLogoEduc() {
+      const cfg = window.EDUC_CALENDARIO_CONFIG || {};
+      const src = cfg.LOGO_DATA_URI || LOGO_FALLBACK_DATA_URI;
+      document.querySelectorAll('.js-logo-educ').forEach(img => { img.src = src; });
+    }
+
+    function getCursosPadraoDocente(nomeDocente) {
+      const doc = estado.docentes.find(d => d.nome.toUpperCase() === String(nomeDocente || '').toUpperCase());
+      if (!doc || !doc.cursosPadrao) return [];
+      return String(doc.cursosPadrao).split('|').map(s => s.trim()).filter(Boolean);
+    }
+
+    function getValorHoraDocente(nomeDocente) {
+      const doc = estado.docentes.find(d => d.nome.toUpperCase() === String(nomeDocente || '').toUpperCase());
+      if (!doc || String(doc.usarPadraoHora).toUpperCase() === 'SIM') return Number(estado.config.valorHoraPadrao || 20);
+      return Number(doc.valorHora || 0);
+    }
+
+    function getValorPassagemDocente(nomeDocente) {
+      const doc = estado.docentes.find(d => d.nome.toUpperCase() === String(nomeDocente || '').toUpperCase());
+      if (!doc || String(doc.usarPadraoPassagem).toUpperCase() === 'SIM') return Number(estado.config.valorPassagemPadrao || 9);
+      return Number(doc.valorPassagem || 0);
+    }
+
+    function getCorCurso(nomeCurso) {
+      const c = estado.cursos.find(x => x.nome === nomeCurso);
+      return c ? c.cor : '#6b7280';
+    }
+
+    function getDatasEspeciaisNoDia(isoDate) {
+      const alvo = normalizarDataISO(isoDate);
+      const mmdd = alvo.slice(5, 10);
+      return estado.datasEspeciais.filter(d => {
+        const dIso = normalizarDataISO(d.data);
+        if (!dIso) return false;
+        return String(d.recorrente).toUpperCase() === 'SIM' ? dIso.slice(5, 10) === mmdd : dIso === alvo;
+      });
+    }
+
+    function badgeClassTipo(tipo) {
+      const t = String(tipo || '').toLowerCase();
+      if (t.includes('feriado')) return 'badge-feriado';
+      if (t.includes('facultativo')) return 'badge-facultativo';
+      if (t.includes('recesso') || t.includes('sem aula')) return 'badge-recesso';
+      if (t.includes('alerta')) return 'badge-alerta';
+      if (t.includes('letivo')) return 'badge-letivo';
+      return 'badge-comemoracao';
+    }
+
+    // =========================================================================
+    // REQUISIÇÕES COM TIMEOUT (EVITA FICAR TRAVADO NO CARREGANDO PARA SEMPRE)
+    // =========================================================================
+    async function fetchComTimeout(url, options = {}, timeoutMs = 25000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, { ...options, redirect: 'follow', signal: controller.signal });
+        return await resp.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function apiGet(action, params = {}) {
+      const url = new URL(API_URL);
+      url.searchParams.set('action', action);
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) url.searchParams.set(k, v); });
+      return await fetchComTimeout(url.toString());
+    }
+
+    async function apiPost(payload) {
+      const bodyObj = { ...payload };
+      if (bodyObj.senha === undefined || bodyObj.senha === null) bodyObj.senha = estado.senha;
+      return await fetchComTimeout(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(bodyObj)
+      });
+    }
+
+    // =========================================================================
+    // LOGIN E CARGA ÚNICA COMPLETA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      modais.editarDia = new bootstrap.Modal(document.getElementById('modalEditarDia'));
+      modais.eventoEscola = new bootstrap.Modal(document.getElementById('modalEventoEscola'));
+      document.getElementById('modalEditarDia').addEventListener('hidden.bs.modal', () => { estado.aulaCopiadaModal = null; });
+      modais.detalheAula = new bootstrap.Modal(document.getElementById('modalDetalheAula'));
+      modais.docente = new bootstrap.Modal(document.getElementById('modalDocente'));
+      modais.dataEspecial = new bootstrap.Modal(document.getElementById('modalDataEspecial'));
+      modais.curso = new bootstrap.Modal(document.getElementById('modalCurso'));
+      modais.sala = new bootstrap.Modal(document.getElementById('modalSala'));
+      modais.campanha = new bootstrap.Modal(document.getElementById('modalCampanha'));
+      modais.confirm = new bootstrap.Modal(document.getElementById('modalConfirm'));
+
+      aplicarLogoEduc();
+      preencherSelectsMesAno();
+
+      const senhaSalva = sessionStorage.getItem('senhaCalendarioEduc');
+      if (senhaSalva) {
+        estado.senha = senhaSalva;
+        entrarNoPainel();
+      }
+    });
+
+    function preencherSelectsMesAno() {
+      const optsMes = MESES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+      document.getElementById('selMes').innerHTML = optsMes;
+      document.getElementById('selMesFin').innerHTML = optsMes;
+      document.getElementById('campMes').innerHTML = optsMes;
+      document.getElementById('selMesDetalheFicha').innerHTML = '<option value="0">Todos os Meses do Ano</option>' + optsMes;
+
+      const anoAtual = new Date().getFullYear();
+      let optsAno = '';
+      for (let a = anoAtual - 1; a <= anoAtual + 6; a++) optsAno += `<option value="${a}">${a}</option>`;
+      document.getElementById('selAno').innerHTML = optsAno;
+      document.getElementById('selAnoFin').innerHTML = optsAno;
+      document.getElementById('selAnoFicha').innerHTML = optsAno;
+
+      sincronizarSelectsMesAnoUI();
+      document.getElementById('selAnoFicha').value = estado.ano;
+    }
+
+    function sincronizarSelectsMesAnoUI() {
+      ['selMes', 'selMesFin'].forEach(id => { document.getElementById(id).value = estado.mes; });
+      ['selAno', 'selAnoFin'].forEach(id => {
+        const el = document.getElementById(id);
+        if (![...el.options].some(o => Number(o.value) === estado.ano)) {
+          el.innerHTML += `<option value="${estado.ano}">${estado.ano}</option>`;
+        }
+        el.value = estado.ano;
+      });
+    }
+
+    async function fazerLogin() {
+      const senha = document.getElementById('inputSenha').value.trim();
+      if (!senha) { showToast('Digite a senha administrativa.', 'warning'); return; }
+      setLoading(true, 'Verificando acesso...');
+      try {
+        const res = await apiPost({ action: 'login', senha });
+        if (res.ok) {
+          estado.senha = senha;
+          sessionStorage.setItem('senhaCalendarioEduc', senha);
+          await entrarNoPainel();
+        } else {
+          showToast(res.error || 'Senha incorreta.', 'error');
+        }
+      } catch (e) {
+        showToast(e.name === 'AbortError' ? 'Tempo esgotado. Tente novamente.' : 'Erro de conexão com o Apps Script.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function entrarNoPainel() {
+      document.getElementById('telaLogin').classList.add('oculto');
+      document.getElementById('telaApp').classList.remove('oculto');
+      await carregarTudoDoServidor(true, false);
+    }
+
+    function sair() {
+      sessionStorage.removeItem('senhaCalendarioEduc');
+      location.reload();
+    }
+
+    async function carregarTudoDoServidor(mostrarLoading = false, force = false) {
+      if (mostrarLoading) setLoading(true, 'Carregando base completa do calendário...');
+      try {
+        const res = await apiGet('getAdminData', { senha: estado.senha, force: force ? '1' : '0' });
+        if (!res.ok) {
+          showToast(res.error || 'Falha ao carregar dados.', 'error');
+          if (res.error && res.error.includes('autorizado')) sair();
+          return;
+        }
+        estado.hoje = normalizarDataISO(res.hoje) || formatDateISO(new Date());
+        // Normaliza datas e horas de tudo na entrada para evitar qualquer resquício de T03:00:00.000Z
+        estado.todasAulas = (res.aulas || []).map(a => ({
+          ...a,
+          data: normalizarDataISO(a.data),
+          horaInicio: normalizarHora(a.horaInicio),
+          horaFim: normalizarHora(a.horaFim)
+        }));
+        estado.docentes = res.docentes || [];
+        estado.cursos = res.cursos || [];
+        estado.salas = res.salas || [];
+        estado.datasEspeciais = (res.datasEspeciais || []).map(d => ({ ...d, data: normalizarDataISO(d.data) }));
+        estado.campanhas = res.campanhas || [];
+        estado.eventosEscola = res.eventosEscola || [];
+        estado.mesesPublicados = res.mesesPublicados || [];
+        estado.config = res.config || estado.config;
+
+        document.getElementById('tituloInstituicao').textContent = `Calendário Escolar | ${estado.config.nomeInstituicao || 'Educ'}`;
+        document.getElementById('inputDataConsultaRapida').value = estado.dataConsultaRapida;
+
+        preencherFiltros();
+        renderizarTudoLocal();
+        if (force) showToast('Dados sincronizados com a planilha!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.name === 'AbortError' ? 'A planilha demorou a responder. Clique em Sincronizar Planilha.' : 'Erro ao comunicar com a planilha.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Renderização 100% local (INSTANTÂNEA - 0ms!)
+    function renderizarTudoLocal() {
+      sincronizarSelectsMesAnoUI();
+      renderizarConsultaRapida();
+      renderizarCalendario();
+      renderizarFechamento();
+      renderizarFichaDocente();
+      renderizarConfiguracoes();
+    }
+
+    function preencherFiltros() {
+      const fCurso = document.getElementById('filtroCurso'), vCurso = fCurso.value;
+      fCurso.innerHTML = '<option value="">Todos os Cursos</option>' +
+        estado.cursos.filter(c => c.ativo !== 'NAO').map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</option>`).join('');
+      fCurso.value = vCurso;
+      const fCursoHoje = document.getElementById('filtroCursoHoje');
+      if (fCursoHoje) {
+        const vCH = fCursoHoje.value;
+        fCursoHoje.innerHTML = '<option value="">Curso: Todos</option>' +
+          estado.cursos.filter(c => c.ativo !== 'NAO').map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</option>`).join('');
+        fCursoHoje.value = vCH;
+      }
+
+      const docsAtivos = estado.docentes.filter(d => d.ativo === 'SIM' || (!d.ativo));
+      const fDoc = document.getElementById('filtroDocente'), vDoc = fDoc.value;
+      fDoc.innerHTML = '<option value="">Todos Docentes</option>' +
+        docsAtivos.map(d => `<option value="${escapeHtml(d.nome)}">${escapeHtml(d.nome)}</option>`).join('');
+      fDoc.value = vDoc;
+
+      const fDocDet = document.getElementById('filtroDocenteDetalhe'), vDocDet = fDocDet.value;
+      fDocDet.innerHTML = '<option value="">Detalhar: Todos Docentes</option>' +
+        estado.docentes.map(d => `<option value="${escapeHtml(d.nome)}">${escapeHtml(d.nome)}</option>`).join('');
+      fDocDet.value = vDocDet;
+
+      // Select da Ficha Individual (reúne todos os docentes cadastrados + qualquer nome presente em aulas)
+      const nomesDocSet = new Set(estado.docentes.map(d => d.nome));
+      estado.todasAulas.forEach(a => { if (a.docente) nomesDocSet.add(a.docente); });
+      const selFicha = document.getElementById('selDocenteFicha'), vFicha = selFicha.value;
+      selFicha.innerHTML = [...nomesDocSet].sort().map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (vFicha && nomesDocSet.has(vFicha)) selFicha.value = vFicha;
+
+      const fSala = document.getElementById('filtroSala'), vSala = fSala.value;
+      fSala.innerHTML = '<option value="">Todas as Salas</option>' +
+        estado.salas.filter(s => s.ativo !== 'NAO').map(s => `<option value="${escapeHtml(s.nome)}">${escapeHtml(s.nome)}</option>`).join('');
+      fSala.value = vSala;
+    }
+
+    // =========================================================================
+    // CONSULTA RÁPIDA (100% INSTANTÂNEA EM MEMÓRIA)
+    // =========================================================================
+    function consultarDiaRapido(tipoOuData) {
+      let alvo = estado.hoje;
+      if (tipoOuData === 'amanha') {
+        const d = new Date(estado.hoje + 'T12:00:00');
+        d.setDate(d.getDate() + 1);
+        alvo = formatDateISO(d);
+      } else if (tipoOuData !== 'hoje' && /^\d{4}-\d{2}-\d{2}$/.test(tipoOuData)) {
+        alvo = tipoOuData;
+      }
+      estado.dataConsultaRapida = alvo;
+      document.getElementById('inputDataConsultaRapida').value = alvo;
+      renderizarConsultaRapida();
+    }
+
+    function renderizarConsultaRapida() {
+      const iso = estado.dataConsultaRapida || estado.hoje;
+      const dt = new Date(iso + 'T12:00:00');
+      document.getElementById('subtituloConsultaHoje').textContent =
+        `${DIAS_SEMANA_NOME[dt.getDay()]}, ${formatDateBR(iso)}${iso === estado.hoje ? ' (HOJE)' : ''}`;
+
+      const especiais = getDatasEspeciaisNoDia(iso);
+      document.getElementById('alertasConsultaRapida').innerHTML = especiais.map(e => `
+        <span class="badge-especial ${badgeClassTipo(e.tipo)} me-1 mb-1">
+          <i class="fas fa-bell"></i> ${escapeHtml(e.titulo)} (${escapeHtml(e.tipo)}${e.temAula === 'NAO' ? ' • SEM AULA' : ''})
+        </span>`).join('');
+
+      const cursoFiltroHoje = document.getElementById('filtroCursoHoje') ? document.getElementById('filtroCursoHoje').value : '';
+      const todasDoDia = estado.todasAulas
+        .filter(a => a.data === iso)
+        .sort((a, b) => String(a.horaInicio).localeCompare(String(b.horaInicio)));
+      const aulasDia = cursoFiltroHoje
+        ? todasDoDia.filter(a => String(a.cursos || '').includes(cursoFiltroHoje))
+        : todasDoDia;
+
+      const cardWrap = document.getElementById('cardConsultaHoje');
+      const badgeStatus = document.getElementById('badgeStatusHoje');
+      if (todasDoDia.length > 0) {
+        cardWrap.classList.add('tem-aula-hoje');
+        badgeStatus.innerHTML = `<span class="badge-ao-vivo"><span class="dot-pulse"></span>${todasDoDia.length} ${todasDoDia.length === 1 ? 'aula prática' : 'aulas práticas'} ${iso === estado.hoje ? 'hoje' : 'nesta data'}</span>`;
+      } else {
+        cardWrap.classList.remove('tem-aula-hoje');
+        badgeStatus.innerHTML = `<span class="badge bg-light text-muted border">Sem aulas ${iso === estado.hoje ? 'hoje' : 'nesta data'}</span>`;
+      }
+
+      const grid = document.getElementById('gridConsultaRapida');
+      if (aulasDia.length === 0) {
+        const proxAula = estado.todasAulas
+          .filter(a => a.data > iso)
+          .sort((a, b) => a.data.localeCompare(b.data))[0];
+        grid.innerHTML = `
+          <div class="col-12">
+            <div class="bg-white border rounded-3 p-3 text-muted small d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <span><i class="fas fa-calendar-xmark me-2 text-secondary"></i>Nenhuma aula prática agendada para <strong>${formatDateBR(iso)}</strong>${cursoFiltroHoje ? ` no curso <strong>${escapeHtml(cursoFiltroHoje)}</strong>` : ''}.</span>
+              <div class="d-flex flex-wrap gap-2">
+                ${proxAula ? `<button class="btn btn-sm btn-outline-primary fw-semibold" onclick="consultarDiaRapido('${proxAula.data}')"><i class="fas fa-forward me-1"></i>Próxima aula: ${formatDateBR(proxAula.data)}</button>` : ''}
+                <button class="btn btn-sm btn-outline-warning text-dark fw-semibold" onclick="abrirModalEditarDia('${iso}')"><i class="fas fa-plus me-1"></i>Agendar neste dia</button>
+              </div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = aulasDia.map(a => {
+        const cursosArr = String(a.cursos || '').split('|').map(s => s.trim()).filter(Boolean);
+        return `
+          <div class="col-xl-3 col-lg-4 col-md-6">
+            <div class="mini-aula-hoje" onclick='abrirDetalheAula(${JSON.stringify(a).replace(/'/g, "&#39;")})'>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge bg-dark">${escapeHtml(a.horaInicio)} às ${escapeHtml(a.horaFim)}</span>
+                <span class="small fw-semibold text-muted"><i class="fas fa-door-open me-1"></i>${escapeHtml(a.sala)}</span>
+              </div>
+              <div class="fw-bold text-dark mb-1" style="font-size:0.93rem;">${escapeHtml(a.tema)}</div>
+              <div class="small text-muted mb-2"><i class="fas fa-user-tie me-1"></i>Docente: <strong>${escapeHtml(a.docente)}</strong></div>
+              <div>
+                <div class="small fw-semibold text-secondary mb-1" style="font-size:0.7rem;">PÚBLICO / CURSOS:</div>
+                ${cursosArr.map(c => `<span class="curso-pill" style="background:${getCorCurso(c)}">${escapeHtml(c)}</span>`).join('') || '<span class="badge bg-secondary">Geral</span>'}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO INSTANTÂNEA (ZERO REQUEST AO TROCAR DE MÊS/ANO!)
+    // =========================================================================
+    function trocarAba(aba) {
+      estado.abaAtual = aba;
+      ['calendario', 'financeiro', 'config'].forEach(a => {
+        document.getElementById('sec' + a.charAt(0).toUpperCase() + a.slice(1)).classList.toggle('oculto', a !== aba);
+        document.getElementById('tabBtn' + a.charAt(0).toUpperCase() + a.slice(1)).classList.toggle('active', a === aba);
+      });
+    }
+
+    function trocarSubFinanceiro(sub) {
+      estado.subFinAtual = sub;
+      document.getElementById('finPainelMensal').classList.toggle('oculto', sub !== 'mensal');
+      document.getElementById('finPainelFicha').classList.toggle('oculto', sub !== 'ficha');
+      document.getElementById('finSubBtnMensal').classList.toggle('active', sub === 'mensal');
+      document.getElementById('finSubBtnFicha').classList.toggle('active', sub === 'ficha');
+    }
+
+    function abrirFichaDoDocente(nomeDocente) {
+      trocarAba('financeiro');
+      trocarSubFinanceiro('ficha');
+      document.getElementById('selDocenteFicha').value = nomeDocente;
+      document.getElementById('selAnoFicha').value = estado.ano;
+      document.getElementById('selMesDetalheFicha').value = '0';
+      renderizarFichaDocente();
+    }
+
+    function onChangeMesAno() {
+      estado.mes = Number(document.getElementById('selMes').value);
+      estado.ano = Number(document.getElementById('selAno').value);
+      renderizarTudoLocal(); // INSTANTÂNEO!
+    }
+
+    function onChangeMesAnoFin() {
+      estado.mes = Number(document.getElementById('selMesFin').value);
+      estado.ano = Number(document.getElementById('selAnoFin').value);
+      renderizarTudoLocal(); // INSTANTÂNEO!
+    }
+
+    function mudarMes(delta) {
+      let m = estado.mes + delta, a = estado.ano;
+      if (m < 1) { m = 12; a--; }
+      if (m > 12) { m = 1; a++; }
+      estado.mes = m; estado.ano = a;
+      renderizarTudoLocal(); // INSTANTÂNEO!
+    }
+
+    function irParaHoje() {
+      const d = new Date(estado.hoje + 'T12:00:00');
+      estado.ano = d.getFullYear(); estado.mes = d.getMonth() + 1;
+      renderizarTudoLocal(); // INSTANTÂNEO!
+    }
+
+    function alternarModoGrade(modo) {
+      estado.modoGrade = modo;
+      document.getElementById('btnModoExposto').className = modo === 'publico' ? 'btn btn-dark fw-semibold' : 'btn btn-outline-dark fw-semibold';
+      document.getElementById('btnModoAdm').className = modo === 'adm' ? 'btn btn-dark fw-semibold' : 'btn btn-outline-dark fw-semibold';
+      renderizarCalendario();
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DO CALENDÁRIO MENSAL
+    // =========================================================================
+    function renderizarCalendario() {
+      const ano = estado.ano, mes = estado.mes, nomeMes = MESES[mes - 1];
+      const aulasMes = getAulasDoMes(ano, mes);
+
+      document.getElementById('printTituloMes').textContent = `CALENDÁRIO DE PRÁTICAS PROFISSIONALIZANTES — MÊS DE ${nomeMes.toUpperCase()} DE ${ano}`;
+      renderizarBarraPublicacaoMes();
+      renderizarBarraModoCopia();
+      document.getElementById('printDataEmissao').textContent = `Emitido em ${formatDateBR(estado.hoje)}`;
+      const pfEm = document.getElementById('printFinEmissao'); if (pfEm) pfEm.textContent = `Emitido em ${formatDateBR(estado.hoje)}`;
+
+      const camp = estado.campanhas.find(c => Number(c.mes) === mes && c.ativo !== 'NAO');
+      document.getElementById('containerCampanhaMes').innerHTML = camp ? `
+        <div class="banner-campanha" style="background: ${escapeHtml(camp.cor || '#d97706')};">
+          <div><i class="fas fa-ribbon me-2"></i><strong>${escapeHtml(camp.titulo)}</strong> — ${escapeHtml(camp.descricao)}</div>
+          <span class="badge bg-light text-dark">Campanha de ${nomeMes}</span>
+        </div>` : '';
+
+      const diasNoMes = new Date(ano, mes, 0).getDate();
+      const datasDoMesLista = [];
+      for (let d = 1; d <= diasNoMes; d++) {
+        const iso = `${ano}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        getDatasEspeciaisNoDia(iso).forEach(e => datasDoMesLista.push({ dia: d, iso, ...e }));
+      }
+      const barraDatas = document.getElementById('barraDatasMes');
+      if (datasDoMesLista.length > 0) {
+        barraDatas.classList.remove('oculto');
+        barraDatas.innerHTML = `<strong class="text-dark me-1"><i class="fas fa-calendar-star me-1 text-warning"></i>Datas do Mês:</strong>` +
+          datasDoMesLista.map(e => `
+            <span class="badge-especial ${badgeClassTipo(e.tipo)}" title="${escapeHtml(e.observacao || e.tipo)}">
+              ${String(e.dia).padStart(2, '0')}/${String(mes).padStart(2, '0')} • ${escapeHtml(e.titulo)}${e.temAula === 'NAO' ? ' (Sem Aula)' : ''}
+            </span>`).join('');
+      } else {
+        barraDatas.classList.add('oculto');
+      }
+
+      const semanas = [];
+      let semanaAtual = [null, null, null, null, null, null];
+      for (let d = 1; d <= diasNoMes; d++) {
+        const dow = new Date(ano, mes - 1, d).getDay();
+        if (dow === 0) continue;
+        if (dow === 1 && semanaAtual.some(x => x !== null)) { semanas.push(semanaAtual); semanaAtual = [null, null, null, null, null, null]; }
+        semanaAtual[dow - 1] = d;
+      }
+      if (semanaAtual.some(x => x !== null)) semanas.push(semanaAtual);
+
+      const fCurso = document.getElementById('filtroCurso').value;
+      const fDoc = document.getElementById('filtroDocente').value;
+      const fSala = document.getElementById('filtroSala').value;
+      const docentesAtivos = estado.docentes.filter(d => d.ativo === 'SIM' || (!d.ativo));
+
+      let html = '';
+      semanas.forEach(sem => {
+        const blocos = [
+          [{ dia: sem[0], nomeDia: 'SEGUNDA-FEIRA' }, { dia: sem[1], nomeDia: 'TERÇA-FEIRA' }, { dia: sem[2], nomeDia: 'QUARTA-FEIRA' }],
+          [{ dia: sem[3], nomeDia: 'QUINTA-FEIRA' }, { dia: sem[4], nomeDia: 'SEXTA-FEIRA' }, { dia: sem[5], nomeDia: 'SÁBADO' }]
+        ];
+        blocos.forEach(bloco => {
+          if (bloco.every(b => b.dia === null)) return;
+          html += `<div class="semana-bloco">`;
+          bloco.forEach(item => {
+            if (!item.dia) { html += `<div class="dia-card dia-vazio-fora">${item.nomeDia}<br><small>Fora do mês</small></div>`; return; }
+            const iso = `${ano}-${String(mes).padStart(2, '0')}-${String(item.dia).padStart(2, '0')}`;
+            const especiais = getDatasEspeciaisNoDia(iso);
+            const especiaisSemAula = especiais.filter(e => String(e.temAula).toUpperCase() === 'NAO');
+            const temBloqueioSemAula = especiaisSemAula.length > 0;
+            const ehHoje = iso === estado.hoje;
+
+            const aulasReaisDia = aulasMes.filter(a => a.data === iso);
+            let aulasDia = [...aulasReaisDia];
+            if (fCurso) aulasDia = aulasDia.filter(a => String(a.cursos || '').includes(fCurso));
+            if (fDoc) aulasDia = aulasDia.filter(a => String(a.docente || '') === fDoc);
+            if (fSala) aulasDia = aulasDia.filter(a => String(a.sala || '') === fSala);
+
+            const cardBloqueado = temBloqueioSemAula && aulasReaisDia.length === 0;
+            const eventoEspecialSemAula = especiaisSemAula.find(e => e.tipo === 'Evento da Escola' && e.cor && e.cor.toLowerCase() !== '#dc2626' && e.cor.toLowerCase() !== '#b91c1c' && e.cor.toLowerCase() !== '#991b1b');
+            const cardEventoColorido = cardBloqueado && Boolean(eventoEspecialSemAula);
+            const cardTodoVermelho = cardBloqueado && !cardEventoColorido;
+
+            const ehOrigemCopia = estado.diaCopiado && estado.diaCopiado.dataOrigem === iso;
+            const classesCard = ['dia-card'];
+            if (ehHoje) classesCard.push('dia-hoje');
+            if (ehOrigemCopia) classesCard.push('dia-origem-copia');
+            if (cardEventoColorido) classesCard.push('dia-evento-cheio');
+            else if (cardTodoVermelho) classesCard.push('dia-sem-aula-cheio');
+            else if (temBloqueioSemAula) classesCard.push('dia-sem-aula');
+
+            const styleCard = cardEventoColorido ? `style="--ev-cor:${escapeHtml(eventoEspecialSemAula.cor)};"` : '';
+
+            // Botão dinâmico de Copiar / Colar (estilo Ctrl+C / Ctrl+V)
+            let btnCopiaColarHtml = '';
+            if (!estado.diaCopiado) {
+              btnCopiaColarHtml = `<button class="btn btn-sm py-0 px-2 btn-outline-light" title="Copiar aulas deste dia (Ctrl+C)" onclick="iniciarCopiaDia('${iso}')"><i class="fas fa-copy"></i></button>`;
+            } else if (ehOrigemCopia) {
+              btnCopiaColarHtml = `<button class="btn btn-sm py-0 px-2 btn-warning text-dark fw-bold" title="Cancelar cópia" onclick="cancelarCopiaDia()"><i class="fas fa-xmark me-1"></i>Copiado</button>`;
+            } else {
+              btnCopiaColarHtml = `<button class="btn btn-sm py-0 px-2 btn-success fw-bold" title="Colar aulas copiadas neste dia (Ctrl+V)" onclick="colarDiaCopiado('${iso}')"><i class="fas fa-paste me-1"></i>Colar</button>`;
+            }
+
+            html += `
+              <div class="${classesCard.join(' ')}" ${styleCard}>
+                <div class="dia-header">
+                  <div>
+                    <span class="fw-bold">${item.nomeDia}</span>
+                    <span class="badge bg-light text-dark ms-1">${String(item.dia).padStart(2, '0')}</span>
+                    ${ehHoje ? '<span class="badge bg-warning text-dark ms-1">HOJE</span>' : ''}
+                  </div>
+                  <div class="btn-dia-acao d-flex gap-1">
+                    <button class="btn btn-sm py-0 px-2 btn-light text-dark" title="Editar dia / aulas / eventos" onclick="abrirModalEditarDia('${iso}')"><i class="fas fa-pen"></i></button>
+                    ${btnCopiaColarHtml}
+                  </div>
+                </div>`;
+
+            if (cardEventoColorido) {
+              const corEv = eventoEspecialSemAula.cor;
+              const titulos = especiaisSemAula.map(e => e.titulo).join(' • ');
+              const obs = especiaisSemAula.map(e => e.observacao).filter(Boolean).join(' • ');
+              html += `
+                <div class="dia-evento-corpo" style="color:${escapeHtml(corEv)};">
+                  <div class="dia-sem-aula-icone" style="color:${escapeHtml(corEv)};"><i class="fas fa-star"></i></div>
+                  <div class="dia-sem-aula-selo" style="background:${escapeHtml(corEv)};">EVENTO DA ESCOLA • SEM PRÁTICAS</div>
+                  <div class="dia-sem-aula-titulo" style="color:#1e293b;">${escapeHtml(titulos)}</div>
+                  ${obs ? `<div class="dia-sem-aula-obs" style="color:#475569;">${escapeHtml(obs)}</div>` : ''}
+                  <button class="btn btn-sm btn-outline-dark mt-2 no-print py-0 px-2" style="font-size:0.72rem;" onclick="abrirModalEditarDia('${iso}')"><i class="fas fa-pen me-1"></i>Editar dia</button>
+                </div>`;
+            } else if (cardTodoVermelho) {
+              const titulos = especiaisSemAula.map(e => e.titulo).join(' • ');
+              const tipos = [...new Set(especiaisSemAula.map(e => e.tipo))].join(' / ');
+              const obs = especiaisSemAula.map(e => e.observacao).filter(Boolean).join(' • ');
+              html += `
+                <div class="dia-sem-aula-corpo">
+                  <div class="dia-sem-aula-icone"><i class="fas fa-calendar-xmark"></i></div>
+                  <div class="dia-sem-aula-selo">${escapeHtml(tipos || 'SEM AULA')} — NÃO HAVERÁ AULA</div>
+                  <div class="dia-sem-aula-titulo">${escapeHtml(titulos)}</div>
+                  ${obs ? `<div class="dia-sem-aula-obs">${escapeHtml(obs)}</div>` : ''}
+                  <button class="btn btn-sm btn-outline-danger mt-2 no-print py-0 px-2" style="font-size:0.72rem;" onclick="abrirModalEditarDia('${iso}')"><i class="fas fa-plus me-1"></i>Agendar aula / editar</button>
+                </div>`;
+            } else {
+              if (especiais.length > 0) {
+                html += `<div class="dia-badges-especiais ${temBloqueioSemAula ? 'sem-aula-bg' : ''}">` +
+                  especiais.map(e => `<span class="badge-especial ${e.cor ? '' : badgeClassTipo(e.tipo)}" ${e.cor ? `style="background:${escapeHtml(e.cor)};color:#fff;"` : ''}>${escapeHtml(e.titulo)}${e.temAula === 'NAO' ? ' • COM AULA AGENDADA' : ''}</span>`).join('') + `</div>`;
+              }
+              html += `<table class="tabela-dia"><thead><tr><th style="width:44%;">Aula / Público</th><th style="width:16%;">Docente</th><th style="width:22%;">Horário</th><th style="width:18%;">Local</th></tr></thead><tbody>`;
+              for (let s = 1; s <= 5; s++) {
+                const l = aulasDia.find(a => Number(a.slot) === s);
+                if (!l) {
+                  html += `<tr class="aula-row-vazia" onclick="abrirModalEditarDia('${iso}')" style="cursor:pointer;"><td>—</td><td>—</td><td>${SLOTS_PADRAO[s-1].inicio} às ${SLOTS_PADRAO[s-1].fim}</td><td>SALA BOREAL</td></tr>`;
+                } else {
+                  const cursosArr = String(l.cursos || '').split('|').map(x => x.trim()).filter(Boolean);
+                  const pills = cursosArr.map(c => `<span class="curso-pill" style="background:${getCorCurso(c)}">${escapeHtml(c)}</span>`).join('');
+                  html += `
+                    <tr class="aula-row-preenchida" onclick='abrirDetalheAula(${JSON.stringify(l).replace(/'/g, "&#39;")})'>
+                      <td><div class="fw-bold text-dark lh-sm">${escapeHtml(l.tema)}</div><div>${pills}</div></td>
+                      <td class="fw-semibold">${escapeHtml(l.docente)}</td>
+                      <td>${escapeHtml(l.horaInicio)} às ${escapeHtml(l.horaFim)}</td>
+                      <td>${escapeHtml(l.sala)}</td>
+                    </tr>`;
+                }
+              }
+              html += `</tbody></table>`;
+
+              if (estado.modoGrade === 'adm') {
+                const pagtoPorDoc = {};
+                docentesAtivos.forEach(d => { pagtoPorDoc[d.nome] = { horas: 0, valorAulas: 0, passagem: 0, total: 0 }; });
+                aulasReaisDia.forEach(a => {
+                  if (!a.docente) return;
+                  if (!pagtoPorDoc[a.docente]) pagtoPorDoc[a.docente] = { horas: 0, valorAulas: 0, passagem: 0, total: 0 };
+                  const h = calcularDuracaoHoras(a.horaInicio, a.horaFim);
+                  pagtoPorDoc[a.docente].horas += h;
+                  pagtoPorDoc[a.docente].valorAulas += h * getValorHoraDocente(a.docente);
+                });
+                let temAlgumPagto = false;
+                Object.keys(pagtoPorDoc).forEach(nome => {
+                  if (pagtoPorDoc[nome].horas > 0) {
+                    pagtoPorDoc[nome].passagem = getValorPassagemDocente(nome);
+                    pagtoPorDoc[nome].total = pagtoPorDoc[nome].valorAulas + pagtoPorDoc[nome].passagem;
+                    temAlgumPagto = true;
+                  }
+                });
+
+                html += `<div class="quadro-pagto-dia"><div class="quadro-pagto-titulo">Pagamentos das Aulas do Dia</div>`;
+                if (!temAlgumPagto) {
+                  html += `<div class="pagto-sem-lanc">Sem lançamentos no dia</div>`;
+                } else {
+                  html += `<table class="tabela-pagto-dia"><thead><tr><th>Docente</th><th class="text-end">H/Aula</th><th class="text-end">Passag.</th><th class="text-end">Total</th></tr></thead><tbody>`;
+                  Object.keys(pagtoPorDoc).forEach(nome => {
+                    const p = pagtoPorDoc[nome], tem = p.total > 0;
+                    html += `<tr class="${tem ? 'tem-valor' : 'sem-valor-print'}"><td>${escapeHtml(nome)}</td><td class="text-end">${tem ? formatBRL(p.valorAulas) : '—'}</td><td class="text-end">${tem ? formatBRL(p.passagem) : '—'}</td><td class="text-end">${tem ? formatBRL(p.total) : '—'}</td></tr>`;
+                  });
+                  html += `</tbody></table>`;
+                }
+                html += `</div>`;
+              }
+            }
+            html += `</div>`;
+          });
+          html += `</div>`;
+        });
+      });
+      document.getElementById('gradeCalendario').innerHTML = html;
+    }
+
+    // =========================================================================
+    // FECHAMENTO MENSAL + FICHA INDIVIDUAL ANUAL DO DOCENTE
+    // =========================================================================
+    function calcularFechamentoMensal(ano = estado.ano, mes = estado.mes) {
+      const aulasMes = getAulasDoMes(ano, mes);
+      const resumo = {};
+      estado.docentes.filter(d => d.ativo !== 'ARQUIVADO').forEach(d => {
+        resumo[d.nome] = {
+          nome: d.nome, diasSet: new Set(), qtdAulas: 0, horasTotais: 0,
+          valorHora: getValorHoraDocente(d.nome), subtotalAulas: 0,
+          valorPassagem: getValorPassagemDocente(d.nome), subtotalPassagens: 0, totalGeral: 0
+        };
+      });
+
+      const detalhes = [];
+      aulasMes.forEach(a => {
+        if (!a.docente) return;
+        if (!resumo[a.docente]) {
+          resumo[a.docente] = {
+            nome: a.docente, diasSet: new Set(), qtdAulas: 0, horasTotais: 0,
+            valorHora: getValorHoraDocente(a.docente), subtotalAulas: 0,
+            valorPassagem: getValorPassagemDocente(a.docente), subtotalPassagens: 0, totalGeral: 0
+          };
+        }
+        const h = calcularDuracaoHoras(a.horaInicio, a.horaFim);
+        const val = h * getValorHoraDocente(a.docente);
+        resumo[a.docente].diasSet.add(a.data);
+        resumo[a.docente].qtdAulas += 1;
+        resumo[a.docente].horasTotais += h;
+        resumo[a.docente].subtotalAulas += val;
+        detalhes.push({ ...a, duracao: h, valorAula: val });
+      });
+
+      const lista = Object.values(resumo).map(r => {
+        r.diasTrabalhados = r.diasSet.size;
+        r.subtotalPassagens = r.diasTrabalhados * r.valorPassagem;
+        r.totalGeral = r.subtotalAulas + r.subtotalPassagens;
+        return r;
+      });
+      detalhes.sort((a, b) => (a.data + a.horaInicio).localeCompare(b.data + b.horaInicio));
+      return { lista, detalhes };
+    }
+
+    function renderizarFechamento() {
+      const nomeMes = `${MESES[estado.mes - 1]} / ${estado.ano}`;
+      document.getElementById('finTituloMes').textContent = nomeMes;
+      const { lista, detalhes } = calcularFechamentoMensal(estado.ano, estado.mes);
+      const totAulas = lista.reduce((s, r) => s + r.qtdAulas, 0);
+      const totHoras = lista.reduce((s, r) => s + r.horasTotais, 0);
+      const totSubAulas = lista.reduce((s, r) => s + r.subtotalAulas, 0);
+      const totSubPass = lista.reduce((s, r) => s + r.subtotalPassagens, 0);
+      const totGeral = lista.reduce((s, r) => s + r.totalGeral, 0);
+
+      document.getElementById('finKpis').innerHTML = `
+        <div class="col-md-3 col-6"><div class="kpi-card"><div class="small text-muted fw-semibold">Aulas / Horas no Mês</div><div class="fs-4 fw-bold text-dark">${totAulas} aulas <span class="fs-6 text-muted">(${totHoras.toFixed(1)}h)</span></div></div></div>
+        <div class="col-md-3 col-6"><div class="kpi-card" style="border-left-color:#2563eb;"><div class="small text-muted fw-semibold">Total em Horas-Aula</div><div class="fs-4 fw-bold text-primary">${formatBRL(totSubAulas)}</div></div></div>
+        <div class="col-md-3 col-6"><div class="kpi-card" style="border-left-color:var(--escola-ouro);"><div class="small text-muted fw-semibold">Total em Passagens</div><div class="fs-4 fw-bold" style="color:#a17d13;">${formatBRL(totSubPass)}</div></div></div>
+        <div class="col-md-3 col-6"><div class="kpi-card" style="border-left-color:#059669;"><div class="small text-muted fw-semibold">Total Geral a Pagar</div><div class="fs-4 fw-bold text-success">${formatBRL(totGeral)}</div></div></div>
+      `;
+
+      document.getElementById('tabelaFechamentoBody').innerHTML = lista.map(r => `
+        <tr>
+          <td class="fw-bold">${escapeHtml(r.nome)}</td>
+          <td class="text-center">${r.diasTrabalhados}</td>
+          <td class="text-center">${r.qtdAulas}</td>
+          <td class="text-center">${r.horasTotais.toFixed(2)}h</td>
+          <td class="text-end">${formatBRL(r.valorHora)}</td>
+          <td class="text-end">${formatBRL(r.subtotalAulas)}</td>
+          <td class="text-end">${formatBRL(r.valorPassagem)}</td>
+          <td class="text-end">${formatBRL(r.subtotalPassagens)}</td>
+          <td class="text-end fw-bold text-success">${formatBRL(r.totalGeral)}</td>
+          <td class="text-end no-print">
+            <button class="btn btn-sm btn-outline-dark py-0 px-2" onclick="abrirFichaDoDocente('${escapeHtml(r.nome)}')">
+              <i class="fas fa-id-card me-1"></i>Ver Ficha
+            </button>
+          </td>
+        </tr>`).join('');
+
+      document.getElementById('tabelaFechamentoFoot').innerHTML = `
+        <tr>
+          <td>TOTAL GERAL</td><td class="text-center">—</td><td class="text-center">${totAulas}</td>
+          <td class="text-center">${totHoras.toFixed(2)}h</td><td class="text-end">—</td>
+          <td class="text-end">${formatBRL(totSubAulas)}</td><td class="text-end">—</td>
+          <td class="text-end">${formatBRL(totSubPass)}</td><td class="text-end">${formatBRL(totGeral)}</td>
+          <td class="no-print"></td>
+        </tr>`;
+
+      document.getElementById('printResumoAdmContainer').innerHTML = `
+        <h6 class="fw-bold mb-1 text-uppercase" style="font-size:0.72rem;">Resumo Financeiro Mensal — ${nomeMes}</h6>
+        <table class="table table-bordered table-sm mb-0" style="font-size:0.62rem;">
+          <thead class="table-light"><tr><th>Docente</th><th class="text-center">Dias</th><th class="text-center">Aulas</th><th class="text-center">Horas</th><th class="text-end">Subtotal H/Aula</th><th class="text-end">Passagens</th><th class="text-end">Total a Pagar</th></tr></thead>
+          <tbody>
+            ${lista.map(r => `<tr><td class="fw-bold">${escapeHtml(r.nome)}</td><td class="text-center">${r.diasTrabalhados}</td><td class="text-center">${r.qtdAulas}</td><td class="text-center">${r.horasTotais.toFixed(2)}h</td><td class="text-end">${formatBRL(r.subtotalAulas)}</td><td class="text-end">${formatBRL(r.subtotalPassagens)}</td><td class="text-end fw-bold">${formatBRL(r.totalGeral)}</td></tr>`).join('')}
+            <tr class="table-warning fw-bold"><td>TOTAL GERAL</td><td class="text-center">—</td><td class="text-center">${totAulas}</td><td class="text-center">${totHoras.toFixed(2)}h</td><td class="text-end">${formatBRL(totSubAulas)}</td><td class="text-end">${formatBRL(totSubPass)}</td><td class="text-end">${formatBRL(totGeral)}</td></tr>
+          </tbody>
+        </table>`;
+
+      const filtroDoc = document.getElementById('filtroDocenteDetalhe').value;
+      const detalhesFiltrados = filtroDoc ? detalhes.filter(d => d.docente === filtroDoc) : detalhes;
+      const detBody = document.getElementById('tabelaDetalhamentoBody');
+      detBody.innerHTML = detalhesFiltrados.length === 0
+        ? `<tr><td colspan="8" class="text-center text-muted py-3">Nenhuma aula lançada para este filtro no mês.</td></tr>`
+        : detalhesFiltrados.map(d => `
+          <tr>
+            <td class="text-nowrap">${formatDateBR(d.data)}</td>
+            <td class="text-nowrap">${escapeHtml(d.horaInicio)} às ${escapeHtml(d.horaFim)}</td>
+            <td>${d.duracao.toFixed(2)}h</td>
+            <td class="fw-semibold">${escapeHtml(d.docente)}</td>
+            <td>${escapeHtml(d.tema)}</td>
+            <td><small>${escapeHtml(d.cursos)}</small></td>
+            <td>${escapeHtml(d.sala)}</td>
+            <td class="text-end fw-semibold">${formatBRL(d.valorAula)}</td>
+          </tr>`).join('');
+    }
+
+    function renderizarFichaDocente() {
+      const docente = document.getElementById('selDocenteFicha').value;
+      const ano = Number(document.getElementById('selAnoFicha').value || estado.ano);
+      if (!docente) return;
+
+      const vh = getValorHoraDocente(docente);
+      const vp = getValorPassagemDocente(docente);
+      document.getElementById('fichaTituloHeader').textContent = `Ficha Individual — ${docente} (${ano})`;
+      document.getElementById('fichaSubtituloHeader').textContent = `Valor/Hora: ${formatBRL(vh)} • Passagem/Dia: ${formatBRL(vp)} • Consolidado dos 12 meses de ${ano}`;
+
+      const linhasMeses = [];
+      let totMesesAtuados = 0, totDias = 0, totAulas = 0, totHoras = 0, totHA = 0, totPass = 0, totGeral = 0;
+
+      for (let m = 1; m <= 12; m++) {
+        const prefixo = `${ano}-${String(m).padStart(2, '0')}-`;
+        const aulasM = estado.todasAulas.filter(a => a.docente === docente && a.data && a.data.startsWith(prefixo));
+        const diasSet = new Set(aulasM.map(a => a.data));
+        const dias = diasSet.size;
+        const qtd = aulasM.length;
+        let horas = 0;
+        aulasM.forEach(a => { horas += calcularDuracaoHoras(a.horaInicio, a.horaFim); });
+        const subAulas = horas * vh;
+        const subPass = dias * vp;
+        const total = subAulas + subPass;
+
+        if (qtd > 0) totMesesAtuados++;
+        totDias += dias; totAulas += qtd; totHoras += horas;
+        totHA += subAulas; totPass += subPass; totGeral += total;
+
+        linhasMeses.push({ mes: m, nome: MESES[m - 1], dias, qtd, horas, subAulas, subPass, total });
+      }
+
+      document.getElementById('fichaKpis').innerHTML = `
+        <div class="col-md-3 col-6"><div class="kpi-card"><div class="small text-muted fw-semibold">Meses com Aula em ${ano}</div><div class="fs-4 fw-bold text-dark">${totMesesAtuados} / 12 <span class="fs-6 text-muted">(${12 - totMesesAtuados} sem aula)</span></div></div></div>
+        <div class="col-md-3 col-6"><div class="kpi-card" style="border-left-color:#2563eb;"><div class="small text-muted fw-semibold">Dias / Aulas / Horas</div><div class="fs-5 fw-bold text-primary">${totDias}d • ${totAulas} aulas • ${totHoras.toFixed(1)}h</div></div></div>
+        <div class="col-md-3 col-6"><div class="kpi-card" style="border-left-color:var(--escola-ouro);"><div class="small text-muted fw-semibold">H/Aula + Passagens</div><div class="fs-6 fw-bold" style="color:#a17d13;">${formatBRL(totHA)} + ${formatBRL(totPass)}</div></div></div>
+        <div class="col-md-3 col-6"><div class="kpi-card" style="border-left-color:#059669;"><div class="small text-muted fw-semibold">Total Acumulado (${ano})</div><div class="fs-4 fw-bold text-success">${formatBRL(totGeral)}</div></div></div>
+      `;
+
+      document.getElementById('fichaMesesBody').innerHTML = linhasMeses.map(r => `
+        <tr class="row-mes-ficha ${r.qtd === 0 ? 'row-mes-zerado' : ''}" onclick="filtrarMesNaFicha(${r.mes})">
+          <td class="fw-bold">${r.nome}</td>
+          <td class="text-center">${r.qtd > 0 ? '<span class="badge bg-success">Atuou</span>' : '<span class="badge bg-secondary-subtle text-secondary">Sem aulas</span>'}</td>
+          <td class="text-center">${r.dias}</td>
+          <td class="text-center">${r.qtd}</td>
+          <td class="text-center">${r.horas.toFixed(2)}h</td>
+          <td class="text-end">${formatBRL(r.subAulas)}</td>
+          <td class="text-end">${formatBRL(r.subPass)}</td>
+          <td class="text-end fw-bold ${r.total > 0 ? 'text-success' : ''}">${formatBRL(r.total)}</td>
+        </tr>`).join('');
+
+      document.getElementById('fichaMesesFoot').innerHTML = `
+        <tr>
+          <td>TOTAL ANUAL (${ano})</td><td class="text-center">${totMesesAtuados} meses</td>
+          <td class="text-center">${totDias}</td><td class="text-center">${totAulas}</td>
+          <td class="text-center">${totHoras.toFixed(2)}h</td>
+          <td class="text-end">${formatBRL(totHA)}</td><td class="text-end">${formatBRL(totPass)}</td>
+          <td class="text-end">${formatBRL(totGeral)}</td>
+        </tr>`;
+
+      renderizarAulasDaFicha();
+    }
+
+    function filtrarMesNaFicha(mesNum) {
+      document.getElementById('selMesDetalheFicha').value = String(mesNum);
+      renderizarAulasDaFicha();
+    }
+
+    function renderizarAulasDaFicha() {
+      const docente = document.getElementById('selDocenteFicha').value;
+      const ano = Number(document.getElementById('selAnoFicha').value || estado.ano);
+      const mesFiltro = Number(document.getElementById('selMesDetalheFicha').value || 0);
+      const vh = getValorHoraDocente(docente);
+
+      const prefixo = mesFiltro > 0 ? `${ano}-${String(mesFiltro).padStart(2, '0')}-` : `${ano}-`;
+      document.getElementById('fichaAulasTitulo').textContent = mesFiltro > 0
+        ? `Aulas de ${docente} em ${MESES[mesFiltro - 1]} / ${ano}`
+        : `Todas as Aulas de ${docente} em ${ano}`;
+
+      const aulas = estado.todasAulas
+        .filter(a => a.docente === docente && a.data && a.data.startsWith(prefixo))
+        .sort((a, b) => (a.data + a.horaInicio).localeCompare(b.data + b.horaInicio));
+
+      const body = document.getElementById('fichaAulasBody');
+      if (aulas.length === 0) {
+        body.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">Nenhuma aula registrada neste período.</td></tr>`;
+        return;
+      }
+      body.innerHTML = aulas.map(a => {
+        const h = calcularDuracaoHoras(a.horaInicio, a.horaFim);
+        return `
+          <tr>
+            <td class="text-nowrap">${formatDateBR(a.data)}</td>
+            <td class="text-nowrap">${escapeHtml(a.horaInicio)} às ${escapeHtml(a.horaFim)}</td>
+            <td>${h.toFixed(2)}h</td>
+            <td class="fw-semibold">${escapeHtml(a.tema)}</td>
+            <td><small>${escapeHtml(a.cursos)}</small></td>
+            <td>${escapeHtml(a.sala)}</td>
+            <td class="text-end fw-semibold">${formatBRL(h * vh)}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MODAL EDITAR DIA (SALVA E ATUALIZA MEMÓRIA IMEDIATAMENTE)
+    // =========================================================================
+    function abrirModalEditarDia(isoDate) {
+      // Ao editar manualmente um dia, cancela automaticamente eventual cópia de dia pendente
+      if (estado.diaCopiado) {
+        estado.diaCopiado = null;
+        renderizarCalendario();
+      }
+      estado.diaEditando = isoDate;
+      estado.aulaCopiadaModal = null;
+      marcarModalDirty(false);
+      document.getElementById('formEventoDiaModal').classList.add('oculto');
+      renderizarCardEventoDiaModal();
+      renderizarBarraCopiaSlotModal();
+      const dt = new Date(isoDate + 'T12:00:00');
+      document.getElementById('modalDiaTitulo').textContent = `${DIAS_SEMANA_NOME[dt.getDay()]} — ${formatDateBR(isoDate)}`;
+
+      const especiais = getDatasEspeciaisNoDia(isoDate);
+      const alertaEl = document.getElementById('alertaDiaSemAulaModal');
+      if (especiais.length > 0) {
+        const semAula = especiais.some(e => e.temAula === 'NAO');
+        alertaEl.classList.remove('oculto');
+        alertaEl.innerHTML = `
+          <div class="alert ${semAula ? 'alert-danger' : 'alert-info'} py-2 mb-0 small">
+            <i class="fas ${semAula ? 'fa-triangle-exclamation' : 'fa-circle-info'} me-2"></i>
+            <strong>Atenção:</strong> ${especiais.map(e => `${escapeHtml(e.titulo)} (${escapeHtml(e.tipo)}${e.temAula === 'NAO' ? ' — marcado como SEM AULA' : ''})`).join(' | ')}.
+            ${semAula ? '<br><span class="text-dark">Se você cadastrar aulas abaixo, o sistema exibirá a grade normalmente mesmo sendo feriado. Se deixar vazio, o card ficará todo em vermelho.</span>' : ''}
+          </div>`;
+      } else {
+        alertaEl.classList.add('oculto');
+      }
+
+      const aulasDia = estado.todasAulas.filter(a => a.data === isoDate);
+      const docentesAtivos = estado.docentes.filter(d => d.ativo === 'SIM' || (!d.ativo));
+      const salasAtivas = estado.salas.filter(s => s.ativo !== 'NAO');
+      const cursosAtivos = estado.cursos.filter(c => c.ativo !== 'NAO');
+
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const aula = aulasDia.find(a => Number(a.slot) === i) || null;
+        const hIni = aula ? aula.horaInicio : SLOTS_PADRAO[i - 1].inicio;
+        const hFim = aula ? aula.horaFim : SLOTS_PADRAO[i - 1].fim;
+        const tema = aula ? aula.tema : '';
+        const doc = aula ? aula.docente : '';
+        const sala = aula ? aula.sala : (salasAtivas[0] ? salasAtivas[0].nome : 'SALA BOREAL');
+        const obs = aula ? (aula.observacao || '') : '';
+        const cursosSel = aula ? String(aula.cursos || '').split('|').map(s => s.trim()).filter(Boolean) : [];
+
+        html += `
+          <div class="slot-editor-box ${tema ? 'preenchido' : ''}" id="slotBox_${i}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <strong class="text-dark small">AULA ${i}</strong>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border" id="slotCalc_${i}"></span>
+                <span id="slotBtnCopiaWrap_${i}"></span>
+                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="limparSlot(${i})"><i class="fas fa-eraser"></i> Limpar</button>
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-md-2 col-6"><label class="form-label small mb-0 text-muted">Início</label><input type="time" id="slotIni_${i}" class="form-control form-control-sm" value="${hIni}" onchange="atualizarPrevSlot(${i})"></div>
+              <div class="col-md-2 col-6"><label class="form-label small mb-0 text-muted">Fim</label><input type="time" id="slotFim_${i}" class="form-control form-control-sm" value="${hFim}" onchange="atualizarPrevSlot(${i})"></div>
+              <div class="col-md-4"><label class="form-label small mb-0 text-muted">Tema da Aula Prática</label><input type="text" id="slotTema_${i}" class="form-control form-control-sm" value="${escapeHtml(tema)}" placeholder="Ex.: Revisão do Windows 10" oninput="atualizarPrevSlot(${i})"></div>
+              <div class="col-md-2 col-6"><label class="form-label small mb-0 text-muted">Docente</label><select id="slotDoc_${i}" class="form-select form-select-sm" onchange="onChangeDocenteSlot(${i})"><option value="">— Selecione —</option>${docentesAtivos.map(d => `<option value="${escapeHtml(d.nome)}" ${d.nome === doc ? 'selected' : ''}>${escapeHtml(d.nome)}</option>`).join('')}</select></div>
+              <div class="col-md-2 col-6"><label class="form-label small mb-0 text-muted">Sala / Local</label><select id="slotSala_${i}" class="form-select form-select-sm">${salasAtivas.map(s => `<option value="${escapeHtml(s.nome)}" ${s.nome === sala ? 'selected' : ''}>${escapeHtml(s.nome)}</option>`).join('')}</select></div>
+            </div>
+            <div class="mb-2">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label small mb-0 fw-semibold text-secondary">Público / Cursos Participantes <span class="text-danger">*</span></label>
+                <div class="d-flex gap-2 align-items-center">
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small text-warning fw-semibold" onclick="aplicarCursosPadraoDoDocenteNoSlot(${i}, true)" title="Marcar os cursos pré-definidos deste professor"><i class="fas fa-wand-magic-sparkles me-1"></i>Padrão do docente</button>
+                  <span class="text-muted">•</span>
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="marcarTodosCursosSlot(${i}, true)">Todos</button>
+                  <span class="text-muted">•</span>
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small text-danger" onclick="marcarTodosCursosSlot(${i}, false)">Nenhum</button>
+                </div>
+              </div>
+              <div class="cursos-chips-wrap" id="slotCursos_${i}">
+                ${cursosAtivos.map(c => {
+                  const chk = cursosSel.includes(c.nome);
+                  return `<label class="curso-chip-label ${chk ? 'checked' : ''}" style="${chk ? 'background:' + c.cor : ''}" data-cor="${c.cor}"><input type="checkbox" value="${escapeHtml(c.nome)}" ${chk ? 'checked' : ''} onchange="toggleChipCurso(this)">${escapeHtml(c.nome)}</label>`;
+                }).join('')}
+              </div>
+            </div>
+            <div><input type="text" id="slotObs_${i}" class="form-control form-control-sm" value="${escapeHtml(obs)}" placeholder="Observação opcional"></div>
+          </div>`;
+      }
+      document.getElementById('containerSlotsModal').innerHTML = html;
+      for (let i = 1; i <= 5; i++) atualizarPrevSlot(i, false);
+      atualizarBotoesCopiaSlots();
+      modais.editarDia.show();
+    }
+
+
+    function onChangeDocenteSlot(i) {
+      atualizarPrevSlot(i);
+      aplicarCursosPadraoDoDocenteNoSlot(i, false);
+    }
+
+    function aplicarCursosPadraoDoDocenteNoSlot(i, avisarSeVazio = false) {
+      const nomeDoc = document.getElementById(`slotDoc_${i}`).value;
+      if (!nomeDoc) {
+        if (avisarSeVazio) showToast('Selecione primeiro um docente.', 'warning');
+        return;
+      }
+      const padroes = getCursosPadraoDocente(nomeDoc);
+      if (padroes.length === 0) {
+        if (avisarSeVazio) showToast(`${nomeDoc} não tem cursos pré-definidos em Configurações > Docentes.`, 'info');
+        return;
+      }
+      document.querySelectorAll(`#slotCursos_${i} input[type="checkbox"]`).forEach(inp => {
+        inp.checked = padroes.includes(inp.value);
+        toggleChipCurso(inp);
+      marcarModalDirty(true);
+      });
+      showToast(`Cursos padrão de ${nomeDoc} marcados (você pode incluir ou remover outros).`, 'info');
+    }
+
+    function toggleChipCurso(input) {
+      const lbl = input.closest('.curso-chip-label');
+      const cor = lbl.getAttribute('data-cor') || '#ff6b00';
+      if (input.checked) { lbl.classList.add('checked'); lbl.style.background = cor; }
+      else { lbl.classList.remove('checked'); lbl.style.background = '#fff'; }
+    }
+    function marcarTodosCursosSlot(i, marcar) {
+      document.querySelectorAll(`#slotCursos_${i} input[type="checkbox"]`).forEach(inp => { inp.checked = marcar; toggleChipCurso(inp); });
+    }
+    function atualizarPrevSlot(i, marcarDirty = true) {
+      if (marcarDirty) marcarModalDirty(true);
+      const ini = document.getElementById(`slotIni_${i}`).value;
+      const fim = document.getElementById(`slotFim_${i}`).value;
+      const tema = document.getElementById(`slotTema_${i}`).value.trim();
+      const doc = document.getElementById(`slotDoc_${i}`).value;
+      const h = calcularDuracaoHoras(ini, fim);
+      document.getElementById(`slotBox_${i}`).classList.toggle('preenchido', Boolean(tema));
+      const calcEl = document.getElementById(`slotCalc_${i}`);
+      if (h > 0) {
+        const vh = doc ? getValorHoraDocente(doc) : Number(estado.config.valorHoraPadrao || 20);
+        calcEl.textContent = `${h.toFixed(2).replace('.00', '')}h • ${formatBRL(h * vh)}`;
+      } else calcEl.textContent = 'Horário inválido';
+    }
+    function limparSlot(i) {
+      document.getElementById(`slotTema_${i}`).value = '';
+      document.getElementById(`slotDoc_${i}`).value = '';
+      document.getElementById(`slotObs_${i}`).value = '';
+      marcarTodosCursosSlot(i, false);
+      atualizarPrevSlot(i);
+    }
+    function aplicarHorariosPadraoModal() {
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`slotIni_${i}`).value = SLOTS_PADRAO[i - 1].inicio;
+        document.getElementById(`slotFim_${i}`).value = SLOTS_PADRAO[i - 1].fim;
+        atualizarPrevSlot(i);
+      }
+      showToast('Horários padrão (2h em 2h) restaurados.', 'info');
+    }
+
+    async function salvarAulasDoDia() {
+      const aulasParaSalvar = [];
+      for (let i = 1; i <= 5; i++) {
+        const tema = document.getElementById(`slotTema_${i}`).value.trim();
+        const docente = document.getElementById(`slotDoc_${i}`).value;
+        const horaInicio = document.getElementById(`slotIni_${i}`).value;
+        const horaFim = document.getElementById(`slotFim_${i}`).value;
+        const sala = document.getElementById(`slotSala_${i}`).value;
+        const observacao = document.getElementById(`slotObs_${i}`).value.trim();
+        const cursos = [...document.querySelectorAll(`#slotCursos_${i} input:checked`)].map(el => el.value);
+
+        if (!tema && !docente && cursos.length === 0) continue;
+        if (!tema) { showToast(`Aula ${i}: informe o Tema da aula.`, 'warning'); return; }
+        if (!docente) { showToast(`Aula ${i}: selecione o Docente.`, 'warning'); return; }
+        if (calcularDuracaoHoras(horaInicio, horaFim) <= 0) { showToast(`Aula ${i}: horário final deve ser maior que o inicial.`, 'warning'); return; }
+        if (cursos.length === 0) { showToast(`Aula ${i}: selecione pelo menos um Curso / Público.`, 'warning'); return; }
+
+        aulasParaSalvar.push({ slot: i, horaInicio, horaFim, tema, docente, sala, cursos, observacao });
+      }
+
+      setLoading(true, 'Salvando aulas do dia...');
+      try {
+        const res = await apiPost({ action: 'saveDayAulas', data: estado.diaEditando, aulas: aulasParaSalvar });
+        if (res.ok) {
+          // Atualiza em memória imediatamente (sem precisar baixar tudo de novo!)
+          const iso = estado.diaEditando;
+          const ano = Number(iso.slice(0, 4)), mes = Number(iso.slice(5, 7));
+          estado.todasAulas = estado.todasAulas.filter(a => a.data !== iso);
+          aulasParaSalvar.forEach((a, idx) => {
+            estado.todasAulas.push({
+              ...a, id: 'AULA_LOC_' + Date.now() + '_' + idx,
+              data: iso, ano, mes, cursos: a.cursos.join(' | ')
+            });
+          });
+          modais.editarDia.hide();
+          preencherFiltros();
+          renderizarTudoLocal();
+          showToast('Programação do dia salva com sucesso!', 'success');
+        } else {
+          showToast(res.error || 'Erro ao salvar.', 'error');
+        }
+      } catch (e) {
+        showToast('Erro de comunicação ao salvar.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =========================================================================
+    // CONTROLE DE PUBLICAÇÃO DE MESES NO ACESSO PÚBLICO
+    // =========================================================================
+    function getAnoMesStr(ano, mes) {
+      return `${ano}-${String(mes).padStart(2, '0')}`;
+    }
+
+    function renderizarBarraPublicacaoMes() {
+      const el = document.getElementById('barraPublicacaoMes');
+      if (!el) return;
+      const ym = getAnoMesStr(estado.ano, estado.mes);
+      const mesAtual = estado.hoje.slice(0, 7);
+      const nomeMes = `${MESES[estado.mes - 1]} / ${estado.ano}`;
+
+      if (ym < mesAtual) {
+        el.className = 'barra-pub-mes pub-retro no-print';
+        el.innerHTML = `
+          <div><i class="fas fa-clock-rotate-left me-2"></i><strong>${nomeMes} (Mês Retroativo):</strong> Meses anteriores ficam sempre disponíveis para consulta no Acesso Público.</div>
+          <span class="badge bg-primary">Visível no Público</span>`;
+        return;
+      }
+
+      const publicado = estado.mesesPublicados.includes(ym);
+      if (publicado) {
+        el.className = 'barra-pub-mes pub-ativo no-print';
+        el.innerHTML = `
+          <div><i class="fas fa-globe me-2"></i><strong>${nomeMes} está PUBLICADO:</strong> Alunos, estagiários e equipe já conseguem visualizar este mês no Calendário Público.</div>
+          <button class="btn btn-sm btn-outline-danger fw-semibold" onclick="alternarPublicacaoMes('${ym}', false)">
+            <i class="fas fa-eye-slash me-1"></i>Voltar para Rascunho
+          </button>`;
+      } else {
+        el.className = 'barra-pub-mes pub-rascunho no-print';
+        el.innerHTML = `
+          <div><i class="fas fa-lock me-2"></i><strong>${nomeMes} está em RASCUNHO:</strong> No Acesso Público aparece como <em>"Calendário em construção"</em> até você publicar.</div>
+          <button class="btn btn-sm btn-success fw-bold" onclick="alternarPublicacaoMes('${ym}', true)">
+            <i class="fas fa-bullhorn me-1"></i>Publicar ${nomeMes} no Acesso Público
+          </button>`;
+      }
+    }
+
+    async function alternarPublicacaoMes(anoMes, publicar) {
+      setLoading(true, publicar ? 'Publicando mês no Acesso Público...' : 'Ocultando mês do Acesso Público...');
+      try {
+        const res = await apiPost({ action: 'toggleMesPublicado', anoMes, publicado: publicar });
+        if (res.ok) {
+          estado.mesesPublicados = res.mesesPublicados || [];
+          renderizarBarraPublicacaoMes();
+          showToast(publicar ? 'Mês publicado no Calendário Público!' : 'Mês ocultado (voltou para Rascunho).', 'success');
+        } else {
+          showToast(res.error || 'Erro ao atualizar publicação.', 'error');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =========================================================================
+    // COPIAR E COLAR DIA (ESTILO CTRL+C -> CTRL+V SEM CÓPIA AUTOMÁTICA)
+    // =========================================================================
+    function iniciarCopiaDia(isoOrigem) {
+      if (estado.diaCopiado) {
+        showToast('Cole o dia já copiado ou clique em "Cancelar cópia" antes de copiar outro.', 'warning');
+        return;
+      }
+      const aulasOrig = estado.todasAulas.filter(a => a.data === isoOrigem);
+      if (aulasOrig.length === 0) {
+        showToast('Este dia não possui aulas cadastradas para copiar.', 'warning');
+        return;
+      }
+      estado.diaCopiado = { dataOrigem: isoOrigem, aulas: aulasOrig };
+      renderizarCalendario();
+      showToast(`Dia ${formatDateBR(isoOrigem)} copiado! Clique em "Colar" no dia desejado.`, 'info');
+    }
+
+    function cancelarCopiaDia() {
+      estado.diaCopiado = null;
+      renderizarCalendario();
+    }
+
+    function renderizarBarraModoCopia() {
+      const el = document.getElementById('barraModoCopiaDia');
+      if (!el) return;
+      if (!estado.diaCopiado) {
+        el.classList.add('oculto');
+        return;
+      }
+      el.classList.remove('oculto');
+      el.innerHTML = `
+        <div>
+          <i class="fas fa-clipboard-check me-2 text-warning"></i>
+          <strong>Modo Cópia Ativo:</strong> Dia <strong>${formatDateBR(estado.diaCopiado.dataOrigem)}</strong> (${estado.diaCopiado.aulas.length} aula(s)).
+          Clique no botão verde <strong>Colar</strong> em qualquer outro dia (até em outro mês!) ou cancele abaixo.
+        </div>
+        <button class="btn btn-sm btn-outline-light fw-semibold" onclick="cancelarCopiaDia()">
+          <i class="fas fa-xmark me-1"></i>Cancelar cópia
+        </button>`;
+    }
+
+    async function colarDiaCopiado(isoDestino) {
+      if (!estado.diaCopiado) return;
+      const dataOrigem = estado.diaCopiado.dataOrigem;
+      if (isoDestino === dataOrigem) { cancelarCopiaDia(); return; }
+
+      setLoading(true, `Colando aulas em ${formatDateBR(isoDestino)}...`);
+      try {
+        const res = await apiPost({ action: 'copyDayAulas', dataOrigem, dataDestino: isoDestino });
+        if (res.ok) {
+          const orig = estado.diaCopiado.aulas;
+          const ano = Number(isoDestino.slice(0, 4)), mes = Number(isoDestino.slice(5, 7));
+          estado.todasAulas = estado.todasAulas.filter(a => a.data !== isoDestino);
+          orig.forEach((a, idx) => estado.todasAulas.push({ ...a, id: 'AULA_CP_' + Date.now() + '_' + idx, data: isoDestino, ano, mes }));
+          // Após colar (Ctrl+V), limpa o modo cópia automaticamente para liberar novas cópias
+          estado.diaCopiado = null;
+          renderizarTudoLocal();
+          showToast(`Aulas coladas em ${formatDateBR(isoDestino)}!`, 'success');
+        } else {
+          showToast(res.error || 'Erro ao colar aulas.', 'error');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // =========================================================================
+    // COPIAR E COLAR ESTRUTURA DE AULA DENTRO DO MESMO MODAL DO DIA
+    // =========================================================================
+    function marcarModalDirty(isDirty) {
+      const b = document.getElementById('badgeDirtyModal');
+      if (b) b.classList.toggle('oculto', !isDirty);
+    }
+
+    function copiarEstruturaSlot(i) {
+      const tema = document.getElementById(`slotTema_${i}`).value.trim();
+      const docente = document.getElementById(`slotDoc_${i}`).value;
+      const sala = document.getElementById(`slotSala_${i}`).value;
+      const observacao = document.getElementById(`slotObs_${i}`).value.trim();
+      const cursos = [...document.querySelectorAll(`#slotCursos_${i} input:checked`)].map(el => el.value);
+
+      if (!tema && !docente && cursos.length === 0) {
+        showToast(`Preencha a Aula ${i} antes de copiar a estrutura.`, 'warning');
+        return;
+      }
+      estado.aulaCopiadaModal = { slotOrigem: i, tema, docente, sala, cursos, observacao };
+      renderizarBarraCopiaSlotModal();
+      atualizarBotoesCopiaSlots();
+      showToast(`Estrutura da Aula ${i} copiada! Clique em "Colar estrutura" nos outros horários.`, 'info');
+    }
+
+    function cancelarCopiaSlotModal() {
+      estado.aulaCopiadaModal = null;
+      renderizarBarraCopiaSlotModal();
+      atualizarBotoesCopiaSlots();
+    }
+
+    function colarEstruturaSlot(i) {
+      if (!estado.aulaCopiadaModal) return;
+      const src = estado.aulaCopiadaModal;
+      document.getElementById(`slotTema_${i}`).value = src.tema;
+      document.getElementById(`slotDoc_${i}`).value = src.docente;
+      document.getElementById(`slotSala_${i}`).value = src.sala;
+      document.getElementById(`slotObs_${i}`).value = src.observacao;
+      document.querySelectorAll(`#slotCursos_${i} input[type="checkbox"]`).forEach(inp => {
+        inp.checked = src.cursos.includes(inp.value);
+        toggleChipCurso(inp);
+      });
+      atualizarPrevSlot(i, true);
+      showToast(`Estrutura colada na Aula ${i} (horário preservado)!`, 'success');
+    }
+
+    function renderizarBarraCopiaSlotModal() {
+      const el = document.getElementById('barraCopiaSlotModal');
+      if (!el) return;
+      if (!estado.aulaCopiadaModal) {
+        el.classList.add('oculto');
+        return;
+      }
+      el.classList.remove('oculto');
+      const s = estado.aulaCopiadaModal;
+      el.innerHTML = `
+        <div>
+          <i class="fas fa-paste me-1"></i>
+          <strong>Estrutura da Aula ${s.slotOrigem} copiada:</strong> "${escapeHtml(s.tema || 'Sem tema')}" (${escapeHtml(s.docente || 'Sem docente')}).
+          Clique em <strong>Colar estrutura</strong> nos horários desejados abaixo.
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" onclick="cancelarCopiaSlotModal()">
+          <i class="fas fa-xmark me-1"></i>Concluir / Cancelar cópia
+        </button>`;
+    }
+
+    function atualizarBotoesCopiaSlots() {
+      for (let i = 1; i <= 5; i++) {
+        const wrap = document.getElementById(`slotBtnCopiaWrap_${i}`);
+        if (!wrap) continue;
+        if (!estado.aulaCopiadaModal) {
+          wrap.innerHTML = `<button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="copiarEstruturaSlot(${i})" title="Copiar tema, docente, sala e cursos desta aula"><i class="fas fa-copy me-1"></i>Copiar estrutura</button>`;
+        } else if (estado.aulaCopiadaModal.slotOrigem === i) {
+          wrap.innerHTML = `<button type="button" class="btn btn-warning btn-sm py-0 px-2 text-dark fw-semibold" onclick="cancelarCopiaSlotModal()"><i class="fas fa-check me-1"></i>Copiada (Cancelar)</button>`;
+        } else {
+          wrap.innerHTML = `<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-semibold" onclick="colarEstruturaSlot(${i})" title="Colar estrutura copiada neste horário"><i class="fas fa-paste me-1"></i>Colar estrutura</button>`;
+        }
+      }
+    }
+
+    // =========================================================================
+    // EVENTO ESPECIAL DA ESCOLA / RECESSO / SEM AULA DENTRO DO MODAL DO DIA
+    // =========================================================================
+    function toggleFormEventoDia() {
+      const box = document.getElementById('formEventoDiaModal');
+      const vaiAbrir = box.classList.contains('oculto');
+      box.classList.toggle('oculto');
+      if (vaiAbrir) {
+        const sel = document.getElementById('selModeloEventoDia');
+        const modelos = estado.eventosEscola.filter(e => e.ativo !== 'NAO');
+        sel.innerHTML = '<option value="">— Personalizado (digitar motivo) —</option>' +
+          modelos.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.nome)}</option>`).join('');
+        document.getElementById('inpTituloEventoDia').value = '';
+        document.getElementById('inpObsEventoDia').value = '';
+        document.getElementById('selModoEventoDia').value = 'SEM_AULA';
+        document.getElementById('inpCorEventoDia').value = '#dc2626';
+      }
+    }
+
+    function aoSelecionarModeloEventoDia() {
+      const id = document.getElementById('selModeloEventoDia').value;
+      if (!id) return;
+      const mod = estado.eventosEscola.find(m => m.id === id);
+      if (!mod) return;
+      document.getElementById('inpTituloEventoDia').value = mod.nome;
+      document.getElementById('inpObsEventoDia').value = mod.descricao || '';
+      document.getElementById('inpCorEventoDia').value = mod.cor || '#4f46e5';
+      const corLow = String(mod.cor || '').toLowerCase();
+      const ehVermelho = corLow === '#dc2626' || corLow === '#b91c1c' || corLow === '#991b1b' || mod.nome.toLowerCase().includes('recesso') || mod.nome.toLowerCase().includes('sem ');
+      if (mod.temAulaPadrao === 'NAO') {
+        document.getElementById('selModoEventoDia').value = ehVermelho ? 'SEM_AULA' : 'EVENTO_SEM_AULA';
+      } else {
+        document.getElementById('selModoEventoDia').value = 'EVENTO_COM_AULA';
+      }
+    }
+
+    function renderizarCardEventoDiaModal() {
+      const iso = estado.diaEditando;
+      const lista = getDatasEspeciaisNoDia(iso);
+      const wrap = document.getElementById('listaEventosDoDiaModal');
+      if (lista.length === 0) {
+        wrap.innerHTML = `<span class="small text-muted">Nenhum evento especial ou recesso marcado neste dia.</span>`;
+        return;
+      }
+      wrap.innerHTML = lista.map(e => `
+        <div class="d-inline-flex align-items-center gap-1 me-2 mb-1 p-1 px-2 rounded-pill border bg-white small">
+          <span class="badge-especial ${e.cor ? '' : badgeClassTipo(e.tipo)}" ${e.cor ? `style="background:${escapeHtml(e.cor)};color:#fff;"` : ''}>
+            ${escapeHtml(e.titulo)}${e.temAula === 'NAO' ? ' • SEM AULA' : ''}
+          </span>
+          <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-1" title="Remover deste dia" onclick="removerEventoDoDiaModal('${e.id}')">
+            <i class="fas fa-xmark"></i>
+          </button>
+        </div>`).join('');
+    }
+
+    async function adicionarEventoNoDiaModal() {
+      const titulo = document.getElementById('inpTituloEventoDia').value.trim();
+      if (!titulo) { showToast('Informe o título ou motivo do evento/recesso.', 'warning'); return; }
+      const modo = document.getElementById('selModoEventoDia').value;
+      const obs = document.getElementById('inpObsEventoDia').value.trim();
+      let cor = document.getElementById('inpCorEventoDia').value || '#dc2626';
+      let tipo = 'Evento da Escola';
+      let temAula = 'SIM';
+
+      if (modo === 'SEM_AULA') {
+        tipo = 'Recesso / Sem Aula';
+        temAula = 'NAO';
+        cor = '#dc2626';
+      } else if (modo === 'EVENTO_SEM_AULA') {
+        tipo = 'Evento da Escola';
+        temAula = 'NAO';
+      } else {
+        tipo = 'Evento da Escola';
+        temAula = 'SIM';
+      }
+
+      const item = {
+        id: '',
+        data: estado.diaEditando,
+        titulo, tipo, temAula,
+        recorrente: 'NAO',
+        observacao: obs,
+        cor
+      };
+
+      setLoading(true, 'Aplicando evento/recesso ao dia...');
+      try {
+        const res = await apiPost({ action: 'saveDataEspecial', item });
+        if (res.ok) {
+          item.id = res.id;
+          estado.datasEspeciais.push(item);
+          document.getElementById('formEventoDiaModal').classList.add('oculto');
+          renderizarCardEventoDiaModal();
+          renderizarTudoLocal();
+          showToast('Evento/status aplicado neste dia!', 'success');
+        } else {
+          showToast(res.error || 'Erro ao aplicar evento.', 'error');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function removerEventoDoDiaModal(id) {
+      setLoading(true, 'Removendo evento do dia...');
+      try {
+        const res = await apiPost({ action: 'deleteDataEspecial', id });
+        if (res.ok) {
+          estado.datasEspeciais = estado.datasEspeciais.filter(d => d.id !== id);
+          renderizarCardEventoDiaModal();
+          renderizarTudoLocal();
+          showToast('Evento removido deste dia.', 'success');
+        } else {
+          showToast(res.error || 'Erro ao remover.', 'error');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function abrirDetalheAula(aula) {
+      const cursosArr = String(aula.cursos || '').split('|').map(s => s.trim()).filter(Boolean);
+      const dur = calcularDuracaoHoras(aula.horaInicio, aula.horaFim);
+      const valorCalc = dur * getValorHoraDocente(aula.docente);
+      document.getElementById('bodyDetalheAula').innerHTML = `
+        <div class="mb-3">
+          <span class="badge bg-dark me-1">${formatDateBR(aula.data)}</span>
+          <span class="badge" style="background:var(--escola-laranja);">${escapeHtml(aula.horaInicio)} às ${escapeHtml(aula.horaFim)} (${dur.toFixed(2).replace('.00', '')}h)</span>
+        </div>
+        <h5 class="fw-bold text-dark mb-3">${escapeHtml(aula.tema)}</h5>
+        <div class="row g-2 mb-3 small">
+          <div class="col-6"><div class="p-2 bg-light rounded-3"><div class="text-muted">Docente</div><div class="fw-bold text-dark">${escapeHtml(aula.docente)}</div></div></div>
+          <div class="col-6"><div class="p-2 bg-light rounded-3"><div class="text-muted">Sala / Local</div><div class="fw-bold text-dark">${escapeHtml(aula.sala)}</div></div></div>
+        </div>
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">PÚBLICO / CURSOS PARTICIPANTES:</div>
+          <div>${cursosArr.map(c => `<span class="curso-pill" style="background:${getCorCurso(c)};font-size:0.78rem;padding:4px 10px;">${escapeHtml(c)}</span>`).join('') || '—'}</div>
+        </div>
+        ${aula.observacao ? `<div class="p-2 bg-warning-subtle rounded-3 small mb-3"><strong>Observação:</strong> ${escapeHtml(aula.observacao)}</div>` : ''}
+        <div class="p-2 border rounded-3 small d-flex justify-content-between align-items-center bg-light">
+          <span class="text-muted">Valor proporcional desta aula (ADM):</span>
+          <strong class="text-success">${formatBRL(valorCalc)}</strong>
+        </div>`;
+      modais.detalheAula.show();
+    }
+
+    // =========================================================================
+    // CONFIGURAÇÕES & CADASTROS
+    // =========================================================================
+    function trocarSubConfig(sub) {
+      const mapa = {
+        geral: ['cfgPainelGeral', 'cfgSubBtnGeral'],
+        docentes: ['cfgPainelDocentes', 'cfgSubBtnDocentes'],
+        datas: ['cfgPainelDatas', 'cfgSubBtnDatas'],
+        cursos: ['cfgPainelCursos', 'cfgSubBtnCursos'],
+        salas: ['cfgPainelSalas', 'cfgSubBtnSalas'],
+        eventos: ['cfgPainelEventos', 'cfgSubBtnEventos'],
+        campanhas: ['cfgPainelCampanhas', 'cfgSubBtnCampanhas']
+      };
+      Object.entries(mapa).forEach(([k, [pId, bId]]) => {
+        document.getElementById(pId).classList.toggle('oculto', k !== sub);
+        document.getElementById(bId).classList.toggle('active', k === sub);
+      });
+    }
+
+    function renderizarConfiguracoes() {
+      document.getElementById('cfgValorHora').value = estado.config.valorHoraPadrao;
+      document.getElementById('cfgValorPassagem').value = estado.config.valorPassagemPadrao;
+      document.getElementById('cfgNomeInst').value = estado.config.nomeInstituicao || 'Educ Centro de Ensino';
+
+      const mostrarArq = document.getElementById('chkMostrarArquivados') && document.getElementById('chkMostrarArquivados').checked;
+      const listaDocsCfg = estado.docentes.filter(d => mostrarArq || d.ativo !== 'ARQUIVADO');
+      document.getElementById('tbodyDocentes').innerHTML = listaDocsCfg.map(d => {
+        const cursosDoc = String(d.cursosPadrao || '').split('|').map(s => s.trim()).filter(Boolean);
+        const pillsDoc = cursosDoc.length > 0
+          ? cursosDoc.map(c => `<span class="curso-pill" style="background:${getCorCurso(c)}">${escapeHtml(c)}</span>`).join('')
+          : '<span class="text-muted small">Livre (sem pré-definição)</span>';
+        return `
+          <tr>
+            <td class="fw-bold text-nowrap">${escapeHtml(d.nome)}</td>
+            <td style="max-width:290px;">${pillsDoc}</td>
+            <td class="text-nowrap">${formatBRL(getValorHoraDocente(d.nome))} <small class="text-muted">(${d.usarPadraoHora === 'SIM' ? 'Padrão' : 'Personalizado'})</small></td>
+            <td class="text-nowrap">${formatBRL(getValorPassagemDocente(d.nome))} <small class="text-muted">(${d.usarPadraoPassagem === 'SIM' ? 'Padrão' : 'Personalizado'})</small></td>
+            <td><span class="badge ${d.ativo === 'ARQUIVADO' ? 'bg-dark' : (d.ativo !== 'NAO' ? 'bg-success' : 'bg-secondary')}">${d.ativo === 'ARQUIVADO' ? 'Arquivado (Histórico)' : (d.ativo !== 'NAO' ? 'Ativo' : 'Inativo')}</span></td>
+            <td class="text-end text-nowrap">
+              <button class="btn btn-sm btn-outline-dark me-1" title="Ver ficha anual" onclick="abrirFichaDoDocente('${escapeHtml(d.nome)}')"><i class="fas fa-id-card"></i></button>
+              <button class="btn btn-sm btn-outline-primary me-1" onclick='abrirModalDocente(${JSON.stringify(d).replace(/'/g, "&#39;")})'><i class="fas fa-pen"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="excluirItem('deleteDocente', '${d.id}', 'o docente ${escapeHtml(d.nome)}')"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      renderTabelaDatasCfg();
+
+      document.getElementById('tbodyCursos').innerHTML = estado.cursos.map(c => `
+        <tr>
+          <td><span class="curso-pill" style="background:${c.cor};font-size:0.75rem;padding:4px 10px;">${escapeHtml(c.nome)}</span></td>
+          <td class="fw-semibold">${escapeHtml(c.nome)}</td>
+          <td><span class="badge ${c.ativo !== 'NAO' ? 'bg-success' : 'bg-secondary'}">${c.ativo !== 'NAO' ? 'Ativo' : 'Inativo'}</span></td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='abrirModalCurso(${JSON.stringify(c).replace(/'/g, "&#39;")})'><i class="fas fa-pen"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="excluirItem('deleteCurso', '${c.id}', 'o curso ${escapeHtml(c.nome)}')"><i class="fas fa-trash"></i></button>
+          </td>
+        </tr>`).join('');
+
+      document.getElementById('tbodySalas').innerHTML = estado.salas.map(s => `
+        <tr>
+          <td class="fw-bold">${escapeHtml(s.nome)}</td>
+          <td>${escapeHtml(s.descricao)}</td>
+          <td><span class="badge ${s.ativo !== 'NAO' ? 'bg-success' : 'bg-secondary'}">${s.ativo !== 'NAO' ? 'Ativa' : 'Inativa'}</span></td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='abrirModalSala(${JSON.stringify(s).replace(/'/g, "&#39;")})'><i class="fas fa-pen"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="excluirItem('deleteSala', '${s.id}', 'a sala ${escapeHtml(s.nome)}')"><i class="fas fa-trash"></i></button>
+          </td>
+        </tr>`).join('');
+
+      const tbEv = document.getElementById('tbodyEventosEscola');
+      if (tbEv) {
+        tbEv.innerHTML = estado.eventosEscola.map(ev => `
+          <tr>
+            <td><span class="badge" style="background:${escapeHtml(ev.cor || '#4f46e5')};font-size:0.82rem;">${escapeHtml(ev.nome)}</span></td>
+            <td><span class="badge ${ev.temAulaPadrao === 'NAO' ? 'bg-danger' : 'bg-success'}">${ev.temAulaPadrao === 'NAO' ? 'Sem aulas práticas' : 'Com aulas normais'}</span></td>
+            <td><small class="text-muted">${escapeHtml(ev.descricao)}</small></td>
+            <td><span class="badge ${ev.ativo !== 'NAO' ? 'bg-success' : 'bg-secondary'}">${ev.ativo !== 'NAO' ? 'Ativo' : 'Inativo'}</span></td>
+            <td class="text-end text-nowrap">
+              <button class="btn btn-sm btn-outline-primary me-1" onclick='abrirModalEventoEscola(${JSON.stringify(ev).replace(/'/g, "&#39;")})'><i class="fas fa-pen"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="excluirItem('deleteEventoEscola', '${ev.id}', 'o evento ${escapeHtml(ev.nome)}')"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>`).join('');
+      }
+
+      const campsOrd = [...estado.campanhas].sort((a, b) => Number(a.mes) - Number(b.mes));
+      document.getElementById('tbodyCampanhas').innerHTML = campsOrd.map(c => `
+        <tr>
+          <td class="fw-bold">${MESES[Number(c.mes) - 1] || c.mes}</td>
+          <td><span class="badge" style="background:${c.cor};font-size:0.82rem;">${escapeHtml(c.titulo)}</span></td>
+          <td>${escapeHtml(c.descricao)}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-primary me-1" onclick='abrirModalCampanha(${JSON.stringify(c).replace(/'/g, "&#39;")})'><i class="fas fa-pen"></i></button>
+            <button class="btn btn-sm btn-outline-danger" onclick="excluirItem('deleteCampanha', '${c.id}', 'a campanha ${escapeHtml(c.titulo)}')"><i class="fas fa-trash"></i></button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function renderTabelaDatasCfg() {
+      const filtro = document.getElementById('filtroTipoDataCfg').value;
+      const lista = [...estado.datasEspeciais]
+        .filter(d => !filtro || d.tipo === filtro)
+        .sort((a, b) => normalizarDataISO(a.data).slice(5).localeCompare(normalizarDataISO(b.data).slice(5)));
+
+      document.getElementById('tbodyDatasCfg').innerHTML = lista.map(d => {
+        const iso = normalizarDataISO(d.data);
+        const dataFmt = String(d.recorrente).toUpperCase() === 'SIM'
+          ? `${iso.slice(8, 10)}/${iso.slice(5, 7)} (Todo ano)`
+          : formatDateBR(iso);
+        return `
+          <tr>
+            <td class="text-nowrap fw-semibold">${dataFmt}</td>
+            <td class="fw-semibold">${escapeHtml(d.titulo)}</td>
+            <td><span class="badge-especial ${badgeClassTipo(d.tipo)}">${escapeHtml(d.tipo)}</span></td>
+            <td class="text-center"><span class="badge ${d.temAula === 'NAO' ? 'bg-danger' : 'bg-success'}">${d.temAula === 'NAO' ? 'SEM AULA' : 'COM AULA'}</span></td>
+            <td class="text-center">${d.recorrente === 'SIM' ? 'Sim' : 'Não'}</td>
+            <td><small class="text-muted">${escapeHtml(d.observacao)}</small></td>
+            <td class="text-end text-nowrap">
+              <button class="btn btn-sm btn-outline-primary me-1" onclick='abrirModalDataEspecial(${JSON.stringify(d).replace(/'/g, "&#39;")})'><i class="fas fa-pen"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="excluirItem('deleteDataEspecial', '${d.id}', 'esta data')"><i class="fas fa-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function sincronizarPadroesPlanilha() {
+      setLoading(true, 'Atualizando 12 campanhas e corrigindo datas na planilha...');
+      try {
+        const res = await apiPost({ action: 'sincronizarPadroes' });
+        if (res.ok) {
+          showToast(res.message || 'Campanhas e datas atualizadas!', 'success');
+          await carregarTudoDoServidor(false, true);
+        } else {
+          showToast(res.error || 'Erro ao sincronizar padrões.', 'error');
+        }
+      } catch (e) {
+        showToast('Erro ao comunicar com o Apps Script.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function salvarConfigGeral() {
+      const valorHoraPadrao = Number(document.getElementById('cfgValorHora').value);
+      const valorPassagemPadrao = Number(document.getElementById('cfgValorPassagem').value);
+      const nomeInstituicao = document.getElementById('cfgNomeInst').value.trim();
+      const novaSenha = document.getElementById('cfgNovaSenha').value.trim();
+      if (isNaN(valorHoraPadrao) || valorHoraPadrao < 0 || isNaN(valorPassagemPadrao) || valorPassagemPadrao < 0) {
+        showToast('Informe valores numéricos válidos.', 'warning'); return;
+      }
+      const config = { valorHoraPadrao, valorPassagemPadrao, nomeInstituicao };
+      if (novaSenha) config.senhaAdm = novaSenha;
+      setLoading(true, 'Salvando configurações...');
+      try {
+        const res = await apiPost({ action: 'saveConfig', config });
+        if (res.ok) {
+          if (novaSenha) { estado.senha = novaSenha; sessionStorage.setItem('senhaCalendarioEduc', novaSenha); document.getElementById('cfgNovaSenha').value = ''; }
+          estado.config = { valorHoraPadrao, valorPassagemPadrao, nomeInstituicao };
+          document.getElementById('tituloInstituicao').textContent = `Calendário Escolar | ${nomeInstituicao || 'Educ'}`;
+          renderizarTudoLocal();
+          showToast('Parâmetros atualizados!', 'success');
+        } else showToast(res.error || 'Erro ao salvar.', 'error');
+      } finally { setLoading(false); }
+    }
+
+    function abrirModalDocente(doc = null) {
+      document.getElementById('tituloModalDocente').textContent = doc ? 'Editar Docente' : 'Novo Docente';
+      document.getElementById('docId').value = doc ? doc.id : '';
+      document.getElementById('docNome').value = doc ? doc.nome : '';
+      document.getElementById('docUsarPadraoHora').checked = doc ? doc.usarPadraoHora === 'SIM' : true;
+      document.getElementById('docValorHora').value = doc ? doc.valorHora : estado.config.valorHoraPadrao;
+      document.getElementById('docUsarPadraoPassagem').checked = doc ? doc.usarPadraoPassagem === 'SIM' : true;
+      document.getElementById('docValorPassagem').value = doc ? doc.valorPassagem : estado.config.valorPassagemPadrao;
+      document.getElementById('docAtivo').checked = doc ? doc.ativo !== 'NAO' : true;
+
+      const cursosSel = doc ? String(doc.cursosPadrao || '').split('|').map(s => s.trim()).filter(Boolean) : [];
+      const cursosAtivos = estado.cursos.filter(c => c.ativo !== 'NAO');
+      document.getElementById('docCursosChips').innerHTML = cursosAtivos.map(c => {
+        const chk = cursosSel.includes(c.nome);
+        return `<label class="curso-chip-label ${chk ? 'checked' : ''}" style="${chk ? 'background:' + c.cor : ''}" data-cor="${c.cor}"><input type="checkbox" value="${escapeHtml(c.nome)}" ${chk ? 'checked' : ''} onchange="toggleChipCurso(this)">${escapeHtml(c.nome)}</label>`;
+      }).join('');
+
+      toggleCamposValorDoc();
+      modais.docente.show();
+    }
+    function marcarTodosCursosDocente(marcar) {
+      document.querySelectorAll('#docCursosChips input[type="checkbox"]').forEach(inp => {
+        inp.checked = marcar;
+        toggleChipCurso(inp);
+      marcarModalDirty(true);
+      });
+    }
+    function toggleCamposValorDoc() {
+      document.getElementById('docValorHora').disabled = document.getElementById('docUsarPadraoHora').checked;
+      document.getElementById('docValorPassagem').disabled = document.getElementById('docUsarPadraoPassagem').checked;
+    }
+    async function salvarDocente() {
+      const nome = document.getElementById('docNome').value.trim().toUpperCase();
+      if (!nome) { showToast('Informe o nome do docente.', 'warning'); return; }
+      const cursosPadraoArr = [...document.querySelectorAll('#docCursosChips input:checked')].map(el => el.value);
+      await enviarUpsert('saveDocente', 'docentes', {
+        id: document.getElementById('docId').value, nome,
+        usarPadraoHora: document.getElementById('docUsarPadraoHora').checked ? 'SIM' : 'NAO',
+        valorHora: Number(document.getElementById('docValorHora').value || 0),
+        usarPadraoPassagem: document.getElementById('docUsarPadraoPassagem').checked ? 'SIM' : 'NAO',
+        valorPassagem: Number(document.getElementById('docValorPassagem').value || 0),
+        ativo: document.getElementById('docAtivo').checked ? 'SIM' : 'NAO',
+        cursosPadrao: cursosPadraoArr.join(' | ')
+      }, modais.docente, 'Docente salvo com cursos pré-definidos!');
+    }
+
+    function abrirModalDataEspecial(dt = null) {
+      document.getElementById('tituloModalData').textContent = dt ? 'Editar Data Especial' : 'Nova Data Especial / Feriado';
+      document.getElementById('dtId').value = dt ? dt.id : '';
+      document.getElementById('dtData').value = dt ? normalizarDataISO(dt.data) : estado.hoje;
+      document.getElementById('dtTipo').value = dt ? dt.tipo : 'Feriado Nacional';
+      document.getElementById('dtTitulo').value = dt ? dt.titulo : '';
+      document.getElementById('dtTemAula').value = dt ? dt.temAula : 'NAO';
+      document.getElementById('dtRecorrente').value = dt ? dt.recorrente : 'SIM';
+      document.getElementById('dtObs').value = dt ? (dt.observacao || '') : '';
+      modais.dataEspecial.show();
+    }
+    function ajustarSugestaoTemAula() {
+      const tipo = document.getElementById('dtTipo').value;
+      document.getElementById('dtTemAula').value = (tipo.includes('Feriado') || tipo.includes('Recesso') || tipo.includes('Facultativo')) ? 'NAO' : 'SIM';
+    }
+    async function salvarDataEspecial() {
+      const data = normalizarDataISO(document.getElementById('dtData').value);
+      const titulo = document.getElementById('dtTitulo').value.trim();
+      if (!data || !titulo) { showToast('Preencha data e título.', 'warning'); return; }
+      await enviarUpsert('saveDataEspecial', 'datasEspeciais', {
+        id: document.getElementById('dtId').value, data, titulo,
+        tipo: document.getElementById('dtTipo').value,
+        temAula: document.getElementById('dtTemAula').value,
+        recorrente: document.getElementById('dtRecorrente').value,
+        observacao: document.getElementById('dtObs').value.trim()
+      }, modais.dataEspecial, 'Data especial salva!');
+    }
+
+    function abrirModalCurso(c = null) {
+      document.getElementById('tituloModalCurso').textContent = c ? 'Editar Curso' : 'Novo Curso';
+      document.getElementById('curId').value = c ? c.id : '';
+      document.getElementById('curNome').value = c ? c.nome : '';
+      document.getElementById('curCor').value = c ? c.cor : '#2563eb';
+      document.getElementById('curAtivo').checked = c ? c.ativo !== 'NAO' : true;
+      modais.curso.show();
+    }
+    async function salvarCurso() {
+      const nome = document.getElementById('curNome').value.trim();
+      if (!nome) { showToast('Informe o nome do curso.', 'warning'); return; }
+      await enviarUpsert('saveCurso', 'cursos', {
+        id: document.getElementById('curId').value, nome,
+        cor: document.getElementById('curCor').value,
+        ativo: document.getElementById('curAtivo').checked ? 'SIM' : 'NAO'
+      }, modais.curso, 'Curso salvo!');
+    }
+
+    function abrirModalSala(s = null) {
+      document.getElementById('tituloModalSala').textContent = s ? 'Editar Sala' : 'Nova Sala';
+      document.getElementById('salaId').value = s ? s.id : '';
+      document.getElementById('salaNome').value = s ? s.nome : '';
+      document.getElementById('salaDesc').value = s ? s.descricao : '';
+      document.getElementById('salaAtivo').checked = s ? s.ativo !== 'NAO' : true;
+      modais.sala.show();
+    }
+    async function salvarSala() {
+      const nome = document.getElementById('salaNome').value.trim().toUpperCase();
+      if (!nome) { showToast('Informe o nome da sala.', 'warning'); return; }
+      await enviarUpsert('saveSala', 'salas', {
+        id: document.getElementById('salaId').value, nome,
+        descricao: document.getElementById('salaDesc').value.trim(),
+        ativo: document.getElementById('salaAtivo').checked ? 'SIM' : 'NAO'
+      }, modais.sala, 'Sala salva!');
+    }
+
+    function abrirModalCampanha(c = null) {
+      document.getElementById('tituloModalCampanha').textContent = c ? 'Editar Campanha' : 'Nova Campanha Mensal';
+      document.getElementById('campId').value = c ? c.id : '';
+      document.getElementById('campMes').value = c ? c.mes : estado.mes;
+      document.getElementById('campCor').value = c ? c.cor : '#eab308';
+      document.getElementById('campTitulo').value = c ? c.titulo : '';
+      document.getElementById('campDesc').value = c ? c.descricao : '';
+      modais.campanha.show();
+    }
+    async function salvarCampanha() {
+      const titulo = document.getElementById('campTitulo').value.trim();
+      if (!titulo) { showToast('Informe o título da campanha.', 'warning'); return; }
+      await enviarUpsert('saveCampanha', 'campanhas', {
+        id: document.getElementById('campId').value,
+        mes: Number(document.getElementById('campMes').value),
+        titulo, descricao: document.getElementById('campDesc').value.trim(),
+        cor: document.getElementById('campCor').value, ativo: 'SIM'
+      }, modais.campanha, 'Campanha salva!');
+    }
+
+    async function enviarUpsert(action, stateKey, item, modalInst, msgOk) {
+      setLoading(true, 'Salvando...');
+      try {
+        const res = await apiPost({ action, item });
+        if (res.ok) {
+          item.id = res.id || item.id;
+          const idx = estado[stateKey].findIndex(x => x.id === item.id);
+          if (idx >= 0) estado[stateKey][idx] = item; else estado[stateKey].push(item);
+          modalInst.hide();
+          preencherFiltros();
+          renderizarTudoLocal();
+          showToast(msgOk, 'success');
+        } else showToast(res.error || 'Erro ao salvar.', 'error');
+      } finally { setLoading(false); }
+    }
+
+
+    function abrirModalEventoEscola(ev = null) {
+      document.getElementById('tituloModalEventoEscola').textContent = ev ? 'Editar Evento da Escola' : 'Novo Evento da Escola';
+      document.getElementById('evId').value = ev ? ev.id : '';
+      document.getElementById('evNome').value = ev ? ev.nome : '';
+      document.getElementById('evCor').value = ev ? (ev.cor || '#4f46e5') : '#4f46e5';
+      document.getElementById('evTemAula').value = ev ? (ev.temAulaPadrao || 'NAO') : 'NAO';
+      document.getElementById('evDesc').value = ev ? (ev.descricao || '') : '';
+      document.getElementById('evAtivo').checked = ev ? ev.ativo !== 'NAO' : true;
+      modais.eventoEscola.show();
+    }
+    async function salvarEventoEscola() {
+      const nome = document.getElementById('evNome').value.trim();
+      if (!nome) { showToast('Informe o nome do evento.', 'warning'); return; }
+      await enviarUpsert('saveEventoEscola', 'eventosEscola', {
+        id: document.getElementById('evId').value, nome,
+        cor: document.getElementById('evCor').value,
+        temAulaPadrao: document.getElementById('evTemAula').value,
+        descricao: document.getElementById('evDesc').value.trim(),
+        ativo: document.getElementById('evAtivo').checked ? 'SIM' : 'NAO'
+      }, modais.eventoEscola, 'Evento da escola salvo!');
+    }
+
+    function excluirItem(action, id, label) {
+      const mapKey = {
+        deleteDocente: 'docentes', deleteCurso: 'cursos', deleteSala: 'salas',
+        deleteDataEspecial: 'datasEspeciais', deleteCampanha: 'campanhas',
+        deleteEventoEscola: 'eventosEscola'
+      };
+      let msgConfirm = `Deseja realmente excluir ${label}?`;
+      if (action === 'deleteDocente') {
+        const doc = estado.docentes.find(d => d.id === id);
+        const qtdAulasDoc = doc ? estado.todasAulas.filter(a => String(a.docente || '').toUpperCase() === doc.nome.toUpperCase()).length : 0;
+        if (qtdAulasDoc > 0) {
+          msgConfirm = `${doc.nome} possui ${qtdAulasDoc} aula(s) registrada(s) no histórico. Ele sairá da lista de novos agendamentos, mas seu nome e todos os registros nos meses fechados e fichas continuarão preservados intactos na planilha. Confirmar?`;
+        }
+      }
+      confirmarAcao('Confirmar Exclusão', msgConfirm, async () => {
+        setLoading(true, 'Processando...');
+        try {
+          const res = await apiPost({ action, id });
+          if (res.ok) {
+            const key = mapKey[action];
+            if (action === 'deleteDocente' && res.archived) {
+              const d = estado.docentes.find(x => x.id === id);
+              if (d) d.ativo = 'ARQUIVADO';
+              showToast(res.message || 'Docente arquivado (histórico preservado)!', 'success');
+            } else {
+              if (key) estado[key] = estado[key].filter(x => x.id !== id);
+              showToast(res.message || 'Registro excluído.', 'success');
+            }
+            preencherFiltros();
+            renderizarTudoLocal();
+          } else showToast(res.error || 'Erro ao excluir.', 'error');
+        } finally { setLoading(false); }
+      });
+    }
+
+    // =========================================================================
+    // IMPRESSÃO & LINK PÚBLICO
+    // =========================================================================
+    function imprimirCalendario(modo) {
+      const modoAnterior = estado.modoGrade;
+      if (modo === 'adm' && estado.modoGrade !== 'adm') { estado.modoGrade = 'adm'; renderizarCalendario(); }
+      document.body.classList.remove('print-modo-publico', 'print-modo-adm', 'print-apenas-fechamento');
+      document.body.classList.add(modo === 'adm' ? 'print-modo-adm' : 'print-modo-publico');
+      document.getElementById('printSubtituloModo').textContent =
+        `${estado.config.nomeInstituicao || 'Educ Centro de Ensino'} • ${modo === 'adm' ? 'VERSÃO ADMINISTRATIVA (COM PAGAMENTOS)' : 'CALENDÁRIO PÚBLICO DE PRÁTICAS'}`;
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('print-modo-publico', 'print-modo-adm');
+        if (modoAnterior !== estado.modoGrade) { estado.modoGrade = modoAnterior; renderizarCalendario(); }
+      }, 400);
+    }
+
+    function imprimirFechamento() {
+      document.body.classList.remove('print-modo-publico', 'print-modo-adm');
+      document.body.classList.add('print-apenas-fechamento');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-apenas-fechamento'), 400);
+    }
+
+    function copiarLinkPublico() {
+      const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+      navigator.clipboard.writeText(base + 'calendario-publico.html')
+        .then(() => showToast('Link do Calendário Público copiado!', 'success'))
+        .catch(() => showToast('Abra o arquivo calendario-publico.html no mesmo repositório.', 'info'));
+    }
+  </script>
+</body>
+</html>
