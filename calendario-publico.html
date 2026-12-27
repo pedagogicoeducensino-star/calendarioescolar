@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendário Público de Práticas | Educ Centro de Ensino</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --escola-laranja: #ff6b00;
+      --escola-ouro: #d4af37;
+      --escola-creme: #fffdf5;
+      --escola-cinza-claro: #f4f5f7;
+      --escola-cinza-escuro: #3d3d3d;
+    }
+
+    * { box-sizing: border-box; }
+    body { background-color: var(--escola-cinza-claro); font-family: 'Jost', sans-serif; color: var(--escola-cinza-escuro); margin: 0; padding: 18px 14px 45px; }
+    .oculto { display: none !important; }
+
+    .nota-aulas-regulares {
+      background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7;
+      border-radius: 10px; padding: 7px 14px; margin-bottom: 10px;
+      font-size: 0.79rem; color: #0c4a6e; display: flex; align-items: center; gap: 8px;
+    }
+    .tabela-dia tr.aula-row-regular { background: #f8fafc; color: #64748b; }
+    .tag-aula-regular {
+      display: inline-block; font-size: 0.64rem; font-weight: 700;
+      color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd;
+      padding: 1px 6px; border-radius: 6px; letter-spacing: 0.2px;
+    }
+    .tabela-dia tr.aula-row-bloqueada td {
+      background: color-mix(in srgb, var(--slot-ev-cor, #dc2626) 14%, #ffffff) !important;
+      color: #7f1d1d !important;
+      border-bottom: 1px solid color-mix(in srgb, var(--slot-ev-cor, #dc2626) 35%, #ffffff);
+      font-weight: 600;
+    }
+    .tag-slot-evento {
+      display: inline-block; font-size: 0.61rem; font-weight: 700; color: #fff;
+      background: var(--slot-ev-cor, #dc2626); padding: 1px 6px; border-radius: 6px;
+      text-transform: uppercase; margin-right: 4px;
+    }
+    .objetivo-box-detalhe {
+      background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7;
+      border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; color: #0c4a6e;
+    }
+
+
+    .dia-card.dia-evento-cheio {
+      border: 2px solid var(--ev-cor, #4f46e5);
+      background: color-mix(in srgb, var(--ev-cor, #4f46e5) 14%, #ffffff);
+    }
+    .dia-card.dia-evento-cheio .dia-header { background: var(--ev-cor, #4f46e5) !important; }
+    .dia-evento-corpo {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 16px 12px; min-height: 145px;
+    }
+    .card-em-construcao {
+      background: linear-gradient(180deg, #ffffff 0%, #fffdf6 100%);
+      border: 2px dashed #f59e0b; border-radius: 18px;
+      padding: 46px 24px; text-align: center; margin: 12px 0 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+    }
+    .card-em-construcao .icone-const {
+      width: 68px; height: 68px; border-radius: 20px;
+      background: #fef3c7; color: #d97706;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.9rem; margin-bottom: 14px;
+    }
+
+
+    .logo-header-img { height: 42px; width: auto; object-fit: contain; }
+    .print-logo-img { height: 34px; width: auto; object-fit: contain; }
+    .badge-ao-vivo {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+    }
+    .badge-ao-vivo .dot-pulse {
+      width: 8px; height: 8px; border-radius: 50%; background: #16a34a;
+      animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+    .card-hoje.tem-aula-hoje {
+      border-left-color: var(--escola-laranja);
+      border-color: #ffd8b5;
+      box-shadow: 0 8px 24px rgba(255,107,0,0.12);
+    }
+
+    .app-container { max-width: 1480px; margin: 0 auto; }
+
+    .header-publico {
+      background: #fff; padding: 16px 22px; border-radius: 16px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 16px;
+      border-left: 6px solid var(--escola-laranja);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .btn-theme-primary { background: linear-gradient(145deg, #ff8226, #e65c00); color: #fff !important; border: none; }
+    .btn-theme-primary:hover { opacity: 0.94; }
+
+    .card-hoje {
+      background: linear-gradient(135deg, #ffffff 0%, var(--escola-creme) 100%);
+      border: 1px solid #f0e3c0; border-left: 6px solid var(--escola-ouro);
+      border-radius: 16px; padding: 16px 20px; margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+    }
+    .mini-aula-hoje {
+      background: #fff; border: 1px solid #ececec; border-top: 3px solid var(--escola-laranja);
+      border-radius: 12px; padding: 11px 13px; height: 100%;
+      transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: pointer;
+    }
+    .mini-aula-hoje:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(255,107,0,0.12); }
+
+    .banner-campanha {
+      border-radius: 12px; padding: 10px 18px; margin-bottom: 12px; color: #fff;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .toolbar-cal {
+      background: #fff; border-radius: 14px; padding: 12px 16px; margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .barra-datas-mes {
+      background: #fff; border-radius: 12px; padding: 8px 14px; margin-bottom: 12px;
+      border: 1px solid #eaecef; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem;
+    }
+
+    .semana-bloco { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 1100px) { .semana-bloco { grid-template-columns: 1fr; } }
+
+    .dia-card {
+      background: #fff; border: 1px solid #d8dde4; border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .dia-card.dia-vazio-fora {
+      background: #f8f9fb; border: 1px dashed #d6dbe2; opacity: 0.55;
+      min-height: 100px; justify-content: center; align-items: center; color: #9aa3af; font-size: 0.8rem;
+    }
+    .dia-card.dia-hoje { border: 2px solid var(--escola-laranja); box-shadow: 0 5px 16px rgba(255,107,0,0.14); }
+    .dia-card.dia-sem-aula { border: 1.5px solid #dc2626; }
+    .dia-card.dia-sem-aula-cheio { border: 2px solid #dc2626; background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%); }
+
+    .dia-sem-aula-corpo {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 16px 12px; color: #991b1b; min-height: 145px;
+    }
+    .dia-sem-aula-icone { font-size: 1.7rem; color: #dc2626; margin-bottom: 6px; }
+    .dia-sem-aula-titulo { font-weight: 700; font-size: 0.94rem; color: #7f1d1d; line-height: 1.25; margin-bottom: 4px; }
+    .dia-sem-aula-selo {
+      display: inline-block; background: #dc2626; color: #fff; font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.4px; padding: 2px 10px; border-radius: 20px; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .dia-sem-aula-obs { font-size: 0.75rem; color: #991b1b; opacity: 0.9; }
+
+    .dia-header {
+      background: linear-gradient(90deg, #2d3138 0%, #3f4550 100%); color: #fff;
+      padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem;
+    }
+    .dia-card.dia-hoje .dia-header { background: linear-gradient(90deg, var(--escola-laranja) 0%, #e05600 100%); }
+    .dia-card.dia-sem-aula .dia-header,
+    .dia-card.dia-sem-aula-cheio .dia-header { background: linear-gradient(90deg, #b91c1c 0%, #dc2626 100%); }
+
+    .dia-badges-especiais { padding: 4px 8px; background: #fffbeb; border-bottom: 1px solid #fde68a; display: flex; flex-wrap: wrap; gap: 4px; }
+    .dia-badges-especiais.sem-aula-bg { background: #fef2f2; border-bottom: 1px solid #fecaca; }
+
+    .badge-especial { font-size: 0.68rem; font-weight: 600; padding: 2px 7px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px; }
+    .badge-feriado { background: #dc2626; color: #fff; }
+    .badge-facultativo { background: #d97706; color: #fff; }
+    .badge-recesso { background: #7f1d1d; color: #fff; }
+    .badge-comemoracao { background: #0284c7; color: #fff; }
+    .badge-alerta { background: #9333ea; color: #fff; }
+    .badge-letivo { background: #059669; color: #fff; }
+
+    .tabela-dia { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.74rem; }
+    .tabela-dia th { background: #f3f4f6; color: #374151; font-weight: 700; text-transform: uppercase; font-size: 0.64rem; padding: 4px 5px; border-bottom: 1px solid #d1d5db; text-align: left; }
+    .tabela-dia td { padding: 4px 5px; border-bottom: 1px solid #edf0f3; vertical-align: middle; overflow-wrap: break-word; word-wrap: break-word; line-height: 1.2; }
+    .tabela-dia tr.aula-row-preenchida { cursor: pointer; }
+    .tabela-dia tr.aula-row-preenchida:hover { background: #fff7ed; }
+    .tabela-dia tr.aula-row-vazia td { color: #9ca3af; }
+
+    .curso-pill { display: inline-block; font-size: 0.61rem; font-weight: 600; color: #fff; padding: 1px 5px; border-radius: 8px; margin-top: 2px; margin-right: 2px; line-height: 1.25; }
+
+    #loadingOverlay { position: fixed; inset: 0; background: rgba(255,255,255,0.78); z-index: 9998; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .print-header-only { display: none; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 4mm 5mm; }
+      body { background: #fff !important; padding: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print, .header-publico, .card-hoje, .toolbar-cal, .modal { display: none !important; }
+      #wrapCalendarioMesCompleto { display: block !important; }
+      .print-header-only { display: flex !important; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--escola-laranja); padding-bottom: 3px; margin-bottom: 5px; }
+      .print-header-only h4 { font-size: 0.92rem !important; }
+      .print-header-only small { font-size: 0.65rem !important; }
+      .banner-campanha { padding: 3px 8px !important; margin-bottom: 4px !important; font-size: 0.64rem !important; border-radius: 6px !important; }
+      .barra-datas-mes { padding: 3px 6px !important; margin-bottom: 5px !important; font-size: 0.56rem !important; gap: 3px !important; border-radius: 5px !important; }
+      .semana-bloco { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 5px !important; margin-bottom: 5px !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+      .dia-card { border: 1px solid #9ca3af !important; border-radius: 5px !important; box-shadow: none !important; }
+      .dia-card.dia-vazio-fora { min-height: 60px !important; font-size: 0.58rem !important; }
+      .dia-card.dia-sem-aula-cheio { border: 1.5px solid #dc2626 !important; background: #fee2e2 !important; }
+      .dia-sem-aula-corpo { padding: 6px !important; min-height: 68px !important; }
+      .dia-sem-aula-icone { font-size: 0.95rem !important; margin-bottom: 2px !important; }
+      .dia-sem-aula-titulo { font-size: 0.68rem !important; margin-bottom: 2px !important; }
+      .dia-sem-aula-selo { font-size: 0.5rem !important; padding: 1px 6px !important; margin-bottom: 2px !important; }
+      .dia-sem-aula-obs { font-size: 0.54rem !important; }
+      .dia-evento-corpo { padding: 6px !important; min-height: 68px !important; }
+      .nota-aulas-regulares { padding: 2px 6px !important; margin-bottom: 4px !important; font-size: 0.56rem !important; border-radius: 4px !important; }
+      .tag-aula-regular { font-size: 0.48rem !important; padding: 0.5px 3px !important; }
+      .tag-slot-evento { font-size: 0.46rem !important; padding: 0.5px 3px !important; }
+      .dia-header { padding: 2px 6px !important; font-size: 0.62rem !important; }
+      .dia-header .badge { font-size: 0.56rem !important; padding: 1px 4px !important; }
+      .dia-badges-especiais { padding: 2px 5px !important; gap: 3px !important; }
+      .badge-especial { font-size: 0.5rem !important; padding: 1px 4px !important; }
+      .tabela-dia { font-size: 0.55rem !important; line-height: 1.08 !important; }
+      .tabela-dia th { font-size: 0.49rem !important; padding: 1.5px 3px !important; }
+      .tabela-dia td { padding: 1.5px 3px !important; }
+      .curso-pill { font-size: 0.46rem !important; padding: 0.5px 3px !important; margin-top: 1px !important; border-radius: 4px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loadingOverlay" class="oculto">
+    <div class="spinner-border" style="width: 3rem; height: 3rem; color: var(--escola-laranja);"></div>
+    <p class="mt-3 fw-semibold text-dark">Carregando calendário...</p>
+  </div>
+
+  <div class="app-container">
+
+    <div class="header-publico no-print">
+      <div class="d-flex align-items-center gap-3">
+        <div class="rounded-3 d-flex align-items-center justify-content-center bg-light border p-1" style="width:50px;height:50px;">
+          <img class="js-logo-educ logo-header-img" src="logo-educ.png" alt="Logo Educ">
+        </div>
+        <div>
+          <h4 class="fw-bold m-0 text-dark" id="tituloInstituicao">Calendário Público | Educ</h4>
+          <span class="text-muted small">Consulte os horários das aulas práticas, salas, docentes e cursos participantes.</span>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="index.html" class="btn btn-outline-dark btn-sm fw-semibold"><i class="fas fa-arrow-left me-1"></i>Voltar ao Início / Login</a>
+        <button class="btn btn-theme-primary btn-sm fw-semibold" id="btnPrintPublico" onclick="window.print()"><i class="fas fa-print me-1"></i>Imprimir / PDF (Paisagem)</button>
+        <button class="btn btn-light border btn-sm fw-semibold" onclick="carregarPublico(true, true)"><i class="fas fa-sync-alt me-1"></i>Atualizar</button>
+      </div>
+    </div>
+
+    <!-- CONSULTA RÁPIDA -->
+    <div class="card-hoje no-print" id="cardConsultaHoje">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2"><h5 class="fw-bold mb-0 text-dark"><i class="fas fa-bolt me-2" style="color: var(--escola-laranja);"></i>Qual é a Aula Prática de Hoje?</h5><span id="badgeStatusHoje"></span></div>
+          <span class="small text-muted" id="subtituloConsultaHoje">Carregando...</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select id="filtroCursoHoje" autocomplete="off" class="form-select form-select-sm" style="width:180px;" onchange="renderizarConsultaRapida()"><option value="">Meu Curso (Todos)</option></select>
+          <button class="btn btn-sm btn-theme-primary fw-semibold" onclick="consultarDiaRapido('hoje')">Hoje</button>
+          <button class="btn btn-sm btn-outline-secondary fw-semibold" onclick="consultarDiaRapido('amanha')">Amanhã</button>
+          <input type="date" id="inputDataConsultaRapida" class="form-control form-control-sm" style="width:auto;" onchange="consultarDiaRapido(this.value)">
+        </div>
+      </div>
+      <div id="alertasConsultaRapida" class="mb-2"></div>
+      <div id="gridConsultaRapida" class="row g-3"></div>
+    </div>
+
+    <div class="print-header-only">
+      <div class="d-flex align-items-center gap-2">
+        <img class="js-logo-educ print-logo-img" src="logo-educ.png" alt="Logo Educ">
+        <div>
+          <h4 class="fw-bold m-0" id="printTituloMes">CALENDÁRIO DE PRÁTICAS PROFISSIONALIZANTES</h4>
+          <small class="text-muted" id="printSubtituloInst">Educ Centro de Ensino • Calendário Público de Práticas</small>
+        </div>
+      </div>
+      <div class="text-end"><small class="fw-semibold" id="printDataEmissao"></small></div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2 no-print">
+      <h6 class="fw-bold text-dark m-0"><i class="fas fa-calendar-week me-2 text-warning"></i>Calendário Completo do Mês</h6>
+      <button class="btn btn-sm btn-light border fw-semibold" id="btnToggleMesCompleto" onclick="toggleMesCompleto()">
+        <i class="fas fa-chevron-up me-1"></i>Ocultar Calendário do Mês
+      </button>
+    </div>
+    <div id="wrapCalendarioMesCompleto">
+    <div class="toolbar-cal no-print">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button class="btn btn-light border btn-sm" onclick="mudarMes(-1)"><i class="fas fa-chevron-left"></i></button>
+        <select id="selMes" class="form-select form-select-sm fw-bold" style="width:140px;" onchange="onChangeMesAno()"></select>
+        <select id="selAno" class="form-select form-select-sm fw-bold" style="width:92px;" onchange="onChangeMesAno()"></select>
+        <button class="btn btn-light border btn-sm" onclick="mudarMes(1)"><i class="fas fa-chevron-right"></i></button>
+        <button class="btn btn-outline-warning text-dark btn-sm fw-semibold" onclick="irParaHoje()">Mês Atual</button>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <select id="filtroCurso" autocomplete="off" class="form-select form-select-sm" style="width:200px;" onchange="renderizarCalendario()"><option value="">Filtrar por Curso (Todos)</option></select>
+        <select id="filtroSala" autocomplete="off" class="form-select form-select-sm" style="width:155px;" onchange="renderizarCalendario()"><option value="">Todas as Salas</option></select>
+      </div>
+    </div>
+
+    <div id="containerCampanhaMes"></div>
+    <div id="barraDatasMes" class="barra-datas-mes oculto"></div>
+    <div id="notaAulasRegularesPub" class="nota-aulas-regulares">
+      <i class="fas fa-circle-info"></i>
+      <span><strong>Aviso aos alunos e responsáveis:</strong> Nos dias letivos, as <strong>Aulas Regulares</strong> acontecem normalmente em todos os turnos (paralelamente às Práticas Profissionalizantes). Horários marcados em destaque como <strong>Sem Aula / Evento</strong> indicam suspensão naquele turno.</span>
+    </div>
+    <div id="gradeCalendario"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALHES -->
+  <div class="modal fade" id="modalDetalheAula" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-4 overflow-hidden">
+        <div class="modal-header text-white" style="background: linear-gradient(90deg, var(--escola-laranja), #d95500);">
+          <h5 class="modal-title fw-bold"><i class="fas fa-chalkboard me-2"></i>Detalhes da Aula Prática</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4" id="bodyDetalheAula"></div>
+        <div class="modal-footer bg-light"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js?v=6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const API_URL = (window.EDUC_CALENDARIO_CONFIG && window.EDUC_CALENDARIO_CONFIG.API_URL)
+      ? window.EDUC_CALENDARIO_CONFIG.API_URL
+      : "https://script.google.com/macros/s/AKfycbxJLwpJHnOouf3OTYVvlb1TPeyoDT6oHM4uCMwQpjTsB8QOjvgngWNjhpYfP-1JarbdWA/exec";
+
+    const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const DIAS_SEMANA_NOME = ['DOMINGO', 'SEGUNDA-FEIRA', 'TERÇA-FEIRA', 'QUARTA-FEIRA', 'QUINTA-FEIRA', 'SEXTA-FEIRA', 'SÁBADO'];
+    const SLOTS_PADRAO = [
+      { inicio: '07:00', fim: '09:00' }, { inicio: '09:00', fim: '11:00' },
+      { inicio: '11:00', fim: '13:00' }, { inicio: '13:00', fim: '15:00' }, { inicio: '15:00', fim: '17:00' }
+    ];
+
+    const estado = {
+      ano: new Date().getFullYear(),
+      mes: new Date().getMonth() + 1,
+      hoje: formatDateISO(new Date()),
+      dataConsultaRapida: formatDateISO(new Date()),
+      todasAulas: [],
+      cursos: [],
+      salas: [],
+      datasEspeciais: [],
+      campanhas: [],
+      mesesPublicados: [],
+      nomeInstituicao: 'Educ Centro de Ensino'
+    };
+
+    let modalDetalhe;
+
+    function normalizarDataISO(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      const mIso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (mIso) return mIso[1];
+      const mBr = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (mBr) return `${mBr[3]}-${mBr[2]}-${mBr[1]}`;
+      return s.slice(0, 10);
+    }
+    function normalizarHora(val) {
+      if (!val) return '';
+      const m = String(val).trim().match(/(\d{2}:\d{2})/);
+      return m ? m[1] : String(val);
+    }
+    function formatDateISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function formatDateBR(iso) {
+      const limpo = normalizarDataISO(iso);
+      if (!limpo || !/^\d{4}-\d{2}-\d{2}$/.test(limpo)) return limpo;
+      const [y, m, d] = limpo.split('-');
+      return `${d}/${m}/${y}`;
+    }
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function mesEstaLiberadoPublico(ano, mes) {
+      const ym = `${ano}-${String(mes).padStart(2, '0')}`;
+      const mesAtual = estado.hoje.slice(0, 7);
+      if (ym < mesAtual) return true; // Meses retroativos sempre liberados
+      return estado.mesesPublicados.includes(ym);
+    }
+
+
+    function getEventosBloqueioDia(especiais) {
+      const diaTodo = [];
+      const porSlot = {};
+      (especiais || []).forEach(e => {
+        if (String(e.temAula).toUpperCase() !== 'NAO') return;
+        const escopo = String(e.escopo || 'DIA_TODO').toUpperCase();
+        if (escopo === 'HORARIOS') {
+          const slots = String(e.horariosAfetados || '').split(',').map(x => Number(x.trim())).filter(n => n >= 1 && n <= 5);
+          if (slots.length > 0) slots.forEach(s => { porSlot[s] = e; });
+          else diaTodo.push(e);
+        } else {
+          diaTodo.push(e);
+        }
+      });
+      return { diaTodo, porSlot };
+    }
+    function formatHorariosAfetadosTexto(e) {
+      if (String(e.escopo || '').toUpperCase() !== 'HORARIOS') return '';
+      const slots = String(e.horariosAfetados || '').split(',').map(x => Number(x.trim())).filter(n => n >= 1 && n <= 5);
+      if (slots.length === 0) return '';
+      return slots.map(s => `${SLOTS_PADRAO[s - 1].inicio}-${SLOTS_PADRAO[s - 1].fim}`).join(', ');
+    }
+    function montarMapaSlotsResiliente(aulasLista) {
+      const mapa = {};
+      const semSlot = [];
+      (aulasLista || []).forEach(a => {
+        const s = Number(a.slot);
+        if (s >= 1 && s <= 5 && !mapa[s]) mapa[s] = a;
+        else semSlot.push(a);
+      });
+      semSlot.forEach(a => {
+        for (let s = 1; s <= 5; s++) {
+          if (!mapa[s]) { mapa[s] = a; break; }
+        }
+      });
+      return mapa;
+    }
+    function abrirDetalheAulaPorId(id) {
+      const aula = estado.todasAulas.find(a => String(a.id) === String(id));
+      if (aula) abrirDetalheAula(aula);
+    }
+
+    function getCorCurso(nomeCurso) {
+      const c = estado.cursos.find(x => x.nome === nomeCurso);
+      return c ? c.cor : '#6b7280';
+    }
+    function getDatasEspeciaisNoDia(isoDate) {
+      const alvo = normalizarDataISO(isoDate);
+      const mmdd = alvo.slice(5, 10);
+      return estado.datasEspeciais.filter(d => {
+        const s = normalizarDataISO(d.data);
+        if (!s) return false;
+        return String(d.recorrente).toUpperCase() === 'SIM' ? s.slice(5, 10) === mmdd : s === alvo;
+      });
+    }
+    function badgeClassTipo(tipo) {
+      const t = String(tipo || '').toLowerCase();
+      if (t.includes('feriado')) return 'badge-feriado';
+      if (t.includes('facultativo')) return 'badge-facultativo';
+      if (t.includes('recesso') || t.includes('sem aula')) return 'badge-recesso';
+      if (t.includes('alerta')) return 'badge-alerta';
+      if (t.includes('letivo')) return 'badge-letivo';
+      return 'badge-comemoracao';
+    }
+
+    const LOGO_FALLBACK_DATA_URI = "data:image/png;base64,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";
+    function aplicarLogoEduc() {
+      const cfg = window.EDUC_CALENDARIO_CONFIG || {};
+      const src = cfg.LOGO_DATA_URI || LOGO_FALLBACK_DATA_URI;
+      document.querySelectorAll('.js-logo-educ').forEach(img => { img.src = src; });
+    }
+    function toggleMesCompleto() {
+      const wrap = document.getElementById('wrapCalendarioMesCompleto');
+      const btn = document.getElementById('btnToggleMesCompleto');
+      const oculto = wrap.classList.toggle('oculto');
+      btn.innerHTML = oculto
+        ? '<i class="fas fa-chevron-down me-1"></i>Mostrar Calendário do Mês'
+        : '<i class="fas fa-chevron-up me-1"></i>Ocultar Calendário do Mês';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      aplicarLogoEduc();
+      modalDetalhe = new bootstrap.Modal(document.getElementById('modalDetalheAula'));
+      const selMes = document.getElementById('selMes');
+      MESES.forEach((m, i) => selMes.innerHTML += `<option value="${i + 1}">${m}</option>`);
+      selMes.value = estado.mes;
+
+      const selAno = document.getElementById('selAno');
+      const anoAtual = new Date().getFullYear();
+      for (let a = anoAtual - 1; a <= anoAtual + 6; a++) selAno.innerHTML += `<option value="${a}">${a}</option>`;
+      selAno.value = estado.ano;
+      carregarPublico(true, false);
+    });
+
+    async function carregarPublico(showLoad = false, force = false) {
+      if (showLoad) document.getElementById('loadingOverlay').classList.remove('oculto');
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const url = new URL(API_URL);
+        url.searchParams.set('action', 'getPublicData');
+        if (force) url.searchParams.set('force', '1');
+        const r = await fetch(url.toString(), { redirect: 'follow', signal: controller.signal });
+        const res = await r.json();
+        if (!res.ok) return;
+
+        estado.hoje = normalizarDataISO(res.hoje) || formatDateISO(new Date());
+        estado.todasAulas = (res.aulas || []).map(a => ({
+          ...a, data: normalizarDataISO(a.data),
+          horaInicio: normalizarHora(a.horaInicio), horaFim: normalizarHora(a.horaFim)
+        }));
+        estado.cursos = res.cursos || [];
+        estado.salas = res.salas || [];
+        estado.datasEspeciais = (res.datasEspeciais || []).map(d => ({ ...d, data: normalizarDataISO(d.data) }));
+        estado.campanhas = res.campanhas || [];
+        estado.mesesPublicados = res.mesesPublicados || [];
+        estado.nomeInstituicao = res.nomeInstituicao || 'Educ Centro de Ensino';
+
+        document.getElementById('tituloInstituicao').textContent = `Calendário Público | ${estado.nomeInstituicao}`;
+        document.getElementById('printSubtituloInst').textContent = `${estado.nomeInstituicao} • Calendário Público de Práticas`;
+        document.getElementById('inputDataConsultaRapida').value = estado.dataConsultaRapida;
+
+        const fCurso = document.getElementById('filtroCurso'), vC = fCurso.value;
+        fCurso.innerHTML = '<option value="">Filtrar por Curso (Todos)</option>' +
+          estado.cursos.filter(c => c.ativo !== 'NAO').map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</option>`).join('');
+        fCurso.value = vC;
+        const fCH = document.getElementById('filtroCursoHoje');
+        if (fCH) {
+          const vCH = fCH.value;
+          fCH.innerHTML = '<option value="">Meu Curso (Todos)</option>' +
+            estado.cursos.filter(c => c.ativo !== 'NAO').map(c => `<option value="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</option>`).join('');
+          fCH.value = vCH;
+        }
+
+        const fSala = document.getElementById('filtroSala'), vS = fSala.value;
+        fSala.innerHTML = '<option value="">Todas as Salas</option>' +
+          estado.salas.filter(s => s.ativo !== 'NAO').map(s => `<option value="${escapeHtml(s.nome)}">${escapeHtml(s.nome)}</option>`).join('');
+        fSala.value = vS;
+
+        renderizarConsultaRapida();
+        renderizarCalendario();
+      } catch (e) {
+        console.error(e);
+      } finally {
+        clearTimeout(timer);
+        document.getElementById('loadingOverlay').classList.add('oculto');
+      }
+    }
+
+    function consultarDiaRapido(tipoOuData) {
+      let alvo = estado.hoje;
+      if (tipoOuData === 'amanha') {
+        const d = new Date(estado.hoje + 'T12:00:00');
+        d.setDate(d.getDate() + 1);
+        alvo = formatDateISO(d);
+      } else if (tipoOuData !== 'hoje' && /^\d{4}-\d{2}-\d{2}$/.test(tipoOuData)) {
+        alvo = tipoOuData;
+      }
+      estado.dataConsultaRapida = alvo;
+      document.getElementById('inputDataConsultaRapida').value = alvo;
+      renderizarConsultaRapida();
+    }
+
+    function renderizarConsultaRapida() {
+      const iso = estado.dataConsultaRapida || estado.hoje;
+      const dt = new Date(iso + 'T12:00:00');
+      document.getElementById('subtituloConsultaHoje').textContent =
+        `${DIAS_SEMANA_NOME[dt.getDay()]}, ${formatDateBR(iso)}${iso === estado.hoje ? ' (HOJE)' : ''}`;
+
+      const especiais = getDatasEspeciaisNoDia(iso);
+      document.getElementById('alertasConsultaRapida').innerHTML = especiais.map(e => `
+        <span class="badge-especial ${badgeClassTipo(e.tipo)} me-1 mb-1">
+          <i class="fas fa-bell"></i> ${escapeHtml(e.titulo)} (${escapeHtml(e.tipo)}${e.temAula === 'NAO' ? ' • SEM AULA' : ''})
+        </span>`).join('');
+
+      const cursoFiltro = document.getElementById('filtroCursoHoje') ? document.getElementById('filtroCursoHoje').value : '';
+      const todasDoDia = estado.todasAulas
+        .filter(a => a.data === iso)
+        .sort((a, b) => String(a.horaInicio).localeCompare(String(b.horaInicio)));
+      const aulasDia = cursoFiltro
+        ? todasDoDia.filter(a => String(a.cursos || '').includes(cursoFiltro))
+        : todasDoDia;
+
+      const cardWrap = document.getElementById('cardConsultaHoje');
+      const badgeStatus = document.getElementById('badgeStatusHoje');
+      if (todasDoDia.length > 0) {
+        cardWrap.classList.add('tem-aula-hoje');
+        badgeStatus.innerHTML = `<span class="badge-ao-vivo"><span class="dot-pulse"></span>${todasDoDia.length} ${todasDoDia.length === 1 ? 'aula prática' : 'aulas práticas'} ${iso === estado.hoje ? 'hoje' : 'nesta data'}</span>`;
+      } else {
+        cardWrap.classList.remove('tem-aula-hoje');
+        badgeStatus.innerHTML = `<span class="badge bg-light text-muted border">Sem aulas ${iso === estado.hoje ? 'hoje' : 'nesta data'}</span>`;
+      }
+
+      const grid = document.getElementById('gridConsultaRapida');
+      const anoCons = Number(iso.slice(0, 4)), mesCons = Number(iso.slice(5, 7));
+      if (!mesEstaLiberadoPublico(anoCons, mesCons)) {
+        cardWrap.classList.remove('tem-aula-hoje');
+        badgeStatus.innerHTML = `<span class="badge bg-warning text-dark"><i class="fas fa-helmet-safety me-1"></i>Em construção</span>`;
+        grid.innerHTML = `
+          <div class="col-12">
+            <div class="bg-white border border-warning rounded-3 p-3 small text-dark d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <span><i class="fas fa-clock me-2 text-warning"></i>O calendário de <strong>${MESES[mesCons - 1]} de ${anoCons}</strong> ainda está em construção e não foi disponibilizado pela coordenação.</span>
+            </div>
+          </div>`;
+        return;
+      }
+      if (aulasDia.length === 0) {
+        const proxAula = estado.todasAulas
+          .filter(a => a.data > iso)
+          .sort((a, b) => a.data.localeCompare(b.data))[0];
+        grid.innerHTML = `
+          <div class="col-12">
+            <div class="bg-white border rounded-3 p-3 text-muted small d-flex align-items-center justify-content-between flex-wrap gap-2">
+              <span><i class="fas fa-calendar-xmark me-2"></i>Nenhuma aula prática agendada para <strong>${formatDateBR(iso)}</strong>${cursoFiltro ? ` no curso <strong>${escapeHtml(cursoFiltro)}</strong>` : ''}.</span>
+              ${proxAula ? `<button class="btn btn-sm btn-outline-primary fw-semibold" onclick="consultarDiaRapido('${proxAula.data}')"><i class="fas fa-forward me-1"></i>Ver próxima aula (${formatDateBR(proxAula.data)})</button>` : ''}
+            </div>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = aulasDia.map(a => {
+        const cursosArr = String(a.cursos || '').split('|').map(s => s.trim()).filter(Boolean);
+        return `
+          <div class="col-xl-3 col-lg-4 col-md-6">
+            <div class="mini-aula-hoje" onclick="abrirDetalheAulaPorId('${escapeHtml(a.id)}')">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge bg-dark">${escapeHtml(a.horaInicio)} às ${escapeHtml(a.horaFim)}</span>
+                <span class="small fw-semibold text-muted"><i class="fas fa-door-open me-1"></i>${escapeHtml(a.sala)}</span>
+              </div>
+              <div class="fw-bold text-dark mb-1" style="font-size:0.93rem;">${escapeHtml(a.tema)}</div>
+              <div class="small text-muted mb-2"><i class="fas fa-user-tie me-1"></i>Docente: <strong>${escapeHtml(a.docente)}</strong></div>
+              <div>
+                <div class="small fw-semibold text-secondary mb-1" style="font-size:0.7rem;">PÚBLICO / CURSOS:</div>
+                ${cursosArr.map(c => `<span class="curso-pill" style="background:${getCorCurso(c)}">${escapeHtml(c)}</span>`).join('')}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Troca de mês 100% INSTANTÂNEA (0ms)
+    function onChangeMesAno() {
+      estado.mes = Number(document.getElementById('selMes').value);
+      estado.ano = Number(document.getElementById('selAno').value);
+      renderizarCalendario();
+    }
+    function mudarMes(delta) {
+      let m = estado.mes + delta, a = estado.ano;
+      if (m < 1) { m = 12; a--; }
+      if (m > 12) { m = 1; a++; }
+      estado.mes = m; estado.ano = a;
+      document.getElementById('selMes').value = m;
+      const selAno = document.getElementById('selAno');
+      if (![...selAno.options].some(o => Number(o.value) === a)) selAno.innerHTML += `<option value="${a}">${a}</option>`;
+      selAno.value = a;
+      renderizarCalendario();
+    }
+    function irParaHoje() {
+      const d = new Date(estado.hoje + 'T12:00:00');
+      estado.ano = d.getFullYear(); estado.mes = d.getMonth() + 1;
+      document.getElementById('selMes').value = estado.mes;
+      document.getElementById('selAno').value = estado.ano;
+      renderizarCalendario();
+    }
+
+    function renderizarCalendario() {
+      const ano = estado.ano, mes = estado.mes, nomeMes = MESES[mes - 1];
+      const prefixo = `${ano}-${String(mes).padStart(2, '0')}-`;
+      const aulasMes = estado.todasAulas.filter(a => a.data && a.data.startsWith(prefixo));
+
+      document.getElementById('printTituloMes').textContent = `CALENDÁRIO DE PRÁTICAS PROFISSIONALIZANTES — MÊS DE ${nomeMes.toUpperCase()} DE ${ano}`;
+      document.getElementById('printDataEmissao').textContent = `Emitido em ${formatDateBR(estado.hoje)}`;
+
+      const liberado = mesEstaLiberadoPublico(ano, mes);
+      const btnPrint = document.getElementById('btnPrintPublico');
+      if (btnPrint) btnPrint.classList.toggle('oculto', !liberado);
+      const notaReg = document.getElementById('notaAulasRegularesPub');
+      if (notaReg) notaReg.classList.toggle('oculto', !liberado);
+
+      if (!liberado) {
+        document.getElementById('containerCampanhaMes').innerHTML = '';
+        document.getElementById('barraDatasMes').classList.add('oculto');
+        document.getElementById('gradeCalendario').innerHTML = `
+          <div class="card-em-construcao">
+            <div class="icone-const"><i class="fas fa-tools"></i></div>
+            <h4 class="fw-bold text-dark mb-2">Calendário em Construção</h4>
+            <p class="text-muted mb-3 mx-auto" style="max-width:560px;">
+              O <strong>Calendário de Práticas Profissionalizantes de ${nomeMes} de ${ano}</strong> ainda não foi disponibilizado pela coordenação pedagógica.
+              Assim que for publicado, todas as aulas e horários aparecerão automaticamente aqui.
+            </p>
+            <button class="btn btn-theme-primary btn-sm fw-semibold px-4 rounded-pill" onclick="irParaHoje()">
+              <i class="fas fa-calendar-day me-1"></i>Voltar para o Mês Atual
+            </button>
+          </div>`;
+        return;
+      }
+
+      const camp = estado.campanhas.find(c => Number(c.mes) === mes && c.ativo !== 'NAO');
+      document.getElementById('containerCampanhaMes').innerHTML = camp ? `
+        <div class="banner-campanha" style="background:${escapeHtml(camp.cor || '#d97706')};">
+          <div><i class="fas fa-ribbon me-2"></i><strong>${escapeHtml(camp.titulo)}</strong> — ${escapeHtml(camp.descricao)}</div>
+          <span class="badge bg-light text-dark">Campanha de ${nomeMes}</span>
+        </div>` : '';
+
+      const diasNoMes = new Date(ano, mes, 0).getDate();
+      const datasDoMesLista = [];
+      for (let d = 1; d <= diasNoMes; d++) {
+        const iso = `${ano}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        getDatasEspeciaisNoDia(iso).forEach(e => datasDoMesLista.push({ dia: d, ...e }));
+      }
+      const barra = document.getElementById('barraDatasMes');
+      if (datasDoMesLista.length > 0) {
+        barra.classList.remove('oculto');
+        barra.innerHTML = `<strong class="text-dark me-1"><i class="fas fa-calendar-star me-1 text-warning"></i>Datas do Mês:</strong>` +
+          datasDoMesLista.map(e => `<span class="badge-especial ${badgeClassTipo(e.tipo)}">${String(e.dia).padStart(2,'0')}/${String(mes).padStart(2,'0')} • ${escapeHtml(e.titulo)}${e.temAula === 'NAO' ? ' (Sem Aula)' : ''}</span>`).join('');
+      } else {
+        barra.classList.add('oculto');
+      }
+
+      const semanas = [];
+      let semAtual = [null, null, null, null, null, null];
+      for (let d = 1; d <= diasNoMes; d++) {
+        const dow = new Date(ano, mes - 1, d).getDay();
+        if (dow === 0) continue;
+        if (dow === 1 && semAtual.some(x => x !== null)) { semanas.push(semAtual); semAtual = [null, null, null, null, null, null]; }
+        semAtual[dow - 1] = d;
+      }
+      if (semAtual.some(x => x !== null)) semanas.push(semAtual);
+
+      const fCurso = document.getElementById('filtroCurso').value;
+      const fSala = document.getElementById('filtroSala').value;
+      let html = '';
+
+      semanas.forEach(sem => {
+        const blocos = [
+          [{ dia: sem[0], nomeDia: 'SEGUNDA-FEIRA' }, { dia: sem[1], nomeDia: 'TERÇA-FEIRA' }, { dia: sem[2], nomeDia: 'QUARTA-FEIRA' }],
+          [{ dia: sem[3], nomeDia: 'QUINTA-FEIRA' }, { dia: sem[4], nomeDia: 'SEXTA-FEIRA' }, { dia: sem[5], nomeDia: 'SÁBADO' }]
+        ];
+        blocos.forEach(bloco => {
+          if (bloco.every(b => b.dia === null)) return;
+          html += `<div class="semana-bloco">`;
+          bloco.forEach(item => {
+            if (!item.dia) { html += `<div class="dia-card dia-vazio-fora">${item.nomeDia}<br><small>Fora do mês</small></div>`; return; }
+            const iso = `${ano}-${String(mes).padStart(2, '0')}-${String(item.dia).padStart(2, '0')}`;
+            const esp = getDatasEspeciaisNoDia(iso);
+            const { diaTodo: espSemAulaDiaTodo, porSlot: bloqueiosPorSlot } = getEventosBloqueioDia(esp);
+            const temBloqDiaTodo = espSemAulaDiaTodo.length > 0;
+            const semAula = temBloqDiaTodo || Object.keys(bloqueiosPorSlot).length > 0;
+            const ehHoje = iso === estado.hoje;
+
+            const aulasReaisDia = aulasMes.filter(a => a.data === iso);
+            let aulasDia = [...aulasReaisDia];
+            if (fCurso) aulasDia = aulasDia.filter(a => String(a.cursos || '').toLowerCase().includes(fCurso.toLowerCase()));
+            if (fSala) aulasDia = aulasDia.filter(a => String(a.sala || '').trim().toUpperCase() === fSala.toUpperCase());
+
+            const cardBloqueado = temBloqDiaTodo && aulasReaisDia.length === 0;
+            const eventoEspecialSemAula = espSemAulaDiaTodo.find(e => e.tipo === 'Evento da Escola' && e.cor && e.cor.toLowerCase() !== '#dc2626' && e.cor.toLowerCase() !== '#b91c1c' && e.cor.toLowerCase() !== '#991b1b');
+            const cardEventoColorido = cardBloqueado && Boolean(eventoEspecialSemAula);
+            const cardTodoVermelho = cardBloqueado && !cardEventoColorido;
+            const espSemAula = espSemAulaDiaTodo;
+
+            const cls = ['dia-card'];
+            if (ehHoje) cls.push('dia-hoje');
+            if (cardEventoColorido) cls.push('dia-evento-cheio');
+            else if (cardTodoVermelho) cls.push('dia-sem-aula-cheio');
+            else if (semAula) cls.push('dia-sem-aula');
+            const styleCard = cardEventoColorido ? `style="--ev-cor:${escapeHtml(eventoEspecialSemAula.cor)};"` : '';
+
+            html += `
+              <div class="${cls.join(' ')}" ${styleCard}>
+                <div class="dia-header">
+                  <div>
+                    <span class="fw-bold">${item.nomeDia}</span>
+                    <span class="badge bg-light text-dark ms-1">${String(item.dia).padStart(2, '0')}</span>
+                    ${ehHoje ? '<span class="badge bg-warning text-dark ms-1">HOJE</span>' : ''}
+                  </div>
+                </div>`;
+
+            if (cardEventoColorido) {
+              const corEv = eventoEspecialSemAula.cor;
+              const titulos = espSemAula.map(e => e.titulo).join(' • ');
+              const obs = espSemAula.map(e => e.observacao).filter(Boolean).join(' • ');
+              html += `
+                <div class="dia-evento-corpo" style="color:${escapeHtml(corEv)};">
+                  <div class="dia-sem-aula-icone" style="color:${escapeHtml(corEv)};"><i class="fas fa-star"></i></div>
+                  <div class="dia-sem-aula-selo" style="background:${escapeHtml(corEv)};">EVENTO DA ESCOLA • SEM PRÁTICAS</div>
+                  <div class="dia-sem-aula-titulo" style="color:#1e293b;">${escapeHtml(titulos)}</div>
+                  ${obs ? `<div class="dia-sem-aula-obs" style="color:#475569;">${escapeHtml(obs)}</div>` : ''}
+                </div>`;
+            } else if (cardTodoVermelho) {
+              const titulos = espSemAula.map(e => e.titulo).join(' • ');
+              const tipos = [...new Set(espSemAula.map(e => e.tipo))].join(' / ');
+              const obs = espSemAula.map(e => e.observacao).filter(Boolean).join(' • ');
+              html += `
+                <div class="dia-sem-aula-corpo">
+                  <div class="dia-sem-aula-icone"><i class="fas fa-calendar-xmark"></i></div>
+                  <div class="dia-sem-aula-selo">${escapeHtml(tipos || 'SEM AULA')} — NÃO HAVERÁ AULA</div>
+                  <div class="dia-sem-aula-titulo">${escapeHtml(titulos)}</div>
+                  ${obs ? `<div class="dia-sem-aula-obs">${escapeHtml(obs)}</div>` : ''}
+                </div>`;
+            } else {
+              if (esp.length > 0) {
+                html += `<div class="dia-badges-especiais ${semAula ? 'sem-aula-bg' : ''}">` +
+                  esp.map(e => { const hTxt = formatHorariosAfetadosTexto(e); const suf = hTxt ? ` (${hTxt})` : (e.temAula === 'NAO' ? ' • COM AULA' : ''); return `<span class="badge-especial ${e.cor ? '' : badgeClassTipo(e.tipo)}" ${e.cor ? `style="background:${escapeHtml(e.cor)};color:#fff;"` : ''}>${escapeHtml(e.titulo)}${escapeHtml(suf)}</span>`; }).join('') + `</div>`;
+              }
+              const mapaSlotsDia = montarMapaSlotsResiliente(aulasDia);
+              html += `<table class="tabela-dia"><thead><tr><th style="width:44%;">Aula / Público</th><th style="width:16%;">Docente</th><th style="width:22%;">Horário</th><th style="width:18%;">Local</th></tr></thead><tbody>`;
+              for (let s = 1; s <= 5; s++) {
+                const l = mapaSlotsDia[s];
+                const bloqSlot = bloqueiosPorSlot[s];
+                if (l) {
+                  const cursosArr = String(l.cursos || '').split('|').map(x => x.trim()).filter(Boolean);
+                  const pills = cursosArr.map(c => `<span class="curso-pill" style="background:${getCorCurso(c)}">${escapeHtml(c)}</span>`).join('');
+                  const icoObj = l.objetivoGeral ? ' <i class="fas fa-circle-info text-primary opacity-75 no-print" title="Clique para ver o Objetivo Geral da aula"></i>' : '';
+                  html += `
+                    <tr class="aula-row-preenchida" onclick="abrirDetalheAulaPorId('${escapeHtml(l.id)}')">
+                      <td><div class="fw-bold text-dark lh-sm">${escapeHtml(l.tema)}${icoObj}</div><div>${pills}</div></td>
+                      <td class="fw-semibold">${escapeHtml(l.docente)}</td>
+                      <td>${escapeHtml(l.horaInicio)} às ${escapeHtml(l.horaFim)}</td>
+                      <td>${escapeHtml(l.sala)}</td>
+                    </tr>`;
+                } else if (bloqSlot) {
+                  const corSlot = bloqSlot.cor || '#dc2626';
+                  html += `
+                    <tr class="aula-row-bloqueada" style="--slot-ev-cor:${escapeHtml(corSlot)};">
+                      <td colspan="2">
+                        <span class="tag-slot-evento" style="background:${escapeHtml(corSlot)};">SEM AULA</span>
+                        <span>${escapeHtml(bloqSlot.titulo)}</span>
+                      </td>
+                      <td>${SLOTS_PADRAO[s-1].inicio} às ${SLOTS_PADRAO[s-1].fim}</td>
+                      <td>EVENTO</td>
+                    </tr>`;
+                } else {
+                  html += `
+                    <tr class="aula-row-regular">
+                      <td><span class="tag-aula-regular">AULA REGULAR</span></td>
+                      <td class="text-muted">Turma</td>
+                      <td>${SLOTS_PADRAO[s-1].inicio} às ${SLOTS_PADRAO[s-1].fim}</td>
+                      <td>SALA ÉTER</td>
+                    </tr>`;
+                }
+              }
+              html += `</tbody></table>`;
+            }
+            html += `</div>`;
+          });
+          html += `</div>`;
+        });
+      });
+      document.getElementById('gradeCalendario').innerHTML = html;
+    }
+
+    function abrirDetalheAula(aula) {
+      const cursosArr = String(aula.cursos || '').split('|').map(s => s.trim()).filter(Boolean);
+      document.getElementById('bodyDetalheAula').innerHTML = `
+        <div class="mb-3">
+          <span class="badge bg-dark me-1">${formatDateBR(aula.data)}</span>
+          <span class="badge" style="background:var(--escola-laranja);">${escapeHtml(aula.horaInicio)} às ${escapeHtml(aula.horaFim)}</span>
+        </div>
+        <h5 class="fw-bold text-dark mb-3">${escapeHtml(aula.tema)}</h5>
+        <div class="row g-2 mb-3 small">
+          <div class="col-6"><div class="p-2 bg-light rounded-3"><div class="text-muted">Docente</div><div class="fw-bold text-dark">${escapeHtml(aula.docente)}</div></div></div>
+          <div class="col-6"><div class="p-2 bg-light rounded-3"><div class="text-muted">Sala / Local</div><div class="fw-bold text-dark">${escapeHtml(aula.sala)}</div></div></div>
+        </div>
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">PÚBLICO / CURSOS PARTICIPANTES:</div>
+          <div>${cursosArr.map(c => `<span class="curso-pill" style="background:${getCorCurso(c)};font-size:0.8rem;padding:4px 10px;">${escapeHtml(c)}</span>`).join('') || '—'}</div>
+        </div>
+        ${aula.objetivoGeral ? `<div class="objetivo-box-detalhe mb-3"><div class="fw-bold small text-uppercase mb-1"><i class="fas fa-bullseye me-1"></i>Objetivo Geral da Aula</div><div style="white-space:pre-line;">${escapeHtml(aula.objetivoGeral)}</div></div>` : ''}
+        ${aula.observacao ? `<div class="p-2 bg-warning-subtle rounded-3 small"><strong>Observação:</strong> ${escapeHtml(aula.observacao)}</div>` : ''}`;
+      modalDetalhe.show();
+    }
+  </script>
+</body>
+</html>
